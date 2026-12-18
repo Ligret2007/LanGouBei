@@ -63,17 +63,17 @@ class WordBank {
   }
 
   Map<String, dynamic> toJson() => {
-        'format': kBankFormat,
-        'formatVersion': kBankFormatVersion,
-        'id': meta.id,
-        'name': meta.name,
-        if (meta.subtitle.isNotEmpty) 'subtitle': meta.subtitle,
-        if (meta.description.isNotEmpty) 'description': meta.description,
-        if (meta.author.isNotEmpty) 'author': meta.author,
-        'version': meta.version,
-        'wordCount': wordCount,
-        'words': [for (final w in words) w.toJson()],
-      };
+    'format': kBankFormat,
+    'formatVersion': kBankFormatVersion,
+    'id': meta.id,
+    'name': meta.name,
+    if (meta.subtitle.isNotEmpty) 'subtitle': meta.subtitle,
+    if (meta.description.isNotEmpty) 'description': meta.description,
+    if (meta.author.isNotEmpty) 'author': meta.author,
+    'version': meta.version,
+    'wordCount': wordCount,
+    'words': [for (final w in words) w.toJson()],
+  };
 
   /// 导出用。pretty = true 时带缩进，人也能读。
   String encode({bool pretty = true}) => pretty
@@ -180,15 +180,17 @@ BankParseResult parseWordBank(
     }
     final level = _text(item['level']) ?? 'normal';
     if (!kLevels.contains(level)) oddLevels++;
-    words.add(Word(
-      id: id,
-      word: text,
-      phonetic: _text(item['phonetic']) ?? '',
-      pos: _text(item['pos']) ?? '',
-      meaning: _text(item['meaning']) ?? '',
-      level: kLevels.contains(level) ? level : 'normal',
-      tier: _text(item['tier']) ?? 'core',
-    ));
+    words.add(
+      Word(
+        id: id,
+        word: text,
+        phonetic: _text(item['phonetic']) ?? '',
+        pos: _text(item['pos']) ?? '',
+        meaning: _text(item['meaning']) ?? '',
+        level: kLevels.contains(level) ? level : 'normal',
+        tier: _text(item['tier']) ?? 'core',
+      ),
+    );
   }
 
   if (words.isEmpty) {

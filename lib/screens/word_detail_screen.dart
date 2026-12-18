@@ -45,9 +45,12 @@ class WordDetailScreen extends StatelessWidget {
                     tooltip: '返回',
                   ),
                   Expanded(
-                    child: Text('查词',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      '查词',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   TagChip('来自 ECDICT'),
                 ],
@@ -66,23 +69,32 @@ class WordDetailScreen extends StatelessWidget {
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Flexible(
-                              child: Text(entry.word,
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800)),
+                              child: Text(
+                                entry.word,
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                             if (entry.phonetic.isNotEmpty) ...[
                               const SizedBox(width: 10),
-                              Text(formatPhonetic(entry.phonetic),
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant)),
+                              Text(
+                                formatPhonetic(entry.phonetic),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                             ],
                           ],
                         ),
                         if (viaForm != null) ...[
                           const SizedBox(height: 6),
-                          Text('“$viaForm” 是 ${entry.word} 的变化形式',
-                              style: theme.textTheme.labelMedium
-                                  ?.copyWith(color: kWarn)),
+                          Text(
+                            '“$viaForm” 是 ${entry.word} 的变化形式',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: kWarn,
+                            ),
+                          ),
                         ],
                         const SizedBox(height: 10),
                         Wrap(
@@ -90,10 +102,13 @@ class WordDetailScreen extends StatelessWidget {
                           runSpacing: 6,
                           children: [
                             if (entry.pos.isNotEmpty) TagChip(entry.pos),
-                            for (final t in entry.tagLabels) TagChip(t, color: color),
+                            for (final t in entry.tagLabels)
+                              TagChip(t, color: color),
                             if (entry.oxford) const TagChip('牛津 3000'),
-                            if (entry.collins > 0) TagChip('柯林斯 ${entry.collins}★'),
-                            if (entry.rank < (1 << 30)) TagChip('词频 ${entry.rank}'),
+                            if (entry.collins > 0)
+                              TagChip('柯林斯 ${entry.collins}★'),
+                            if (entry.rank < (1 << 30))
+                              TagChip('词频 ${entry.rank}'),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -104,7 +119,10 @@ class WordDetailScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
-                                  margin: const EdgeInsets.only(top: 7, right: 8),
+                                  margin: const EdgeInsets.only(
+                                    top: 7,
+                                    right: 8,
+                                  ),
                                   width: 5,
                                   height: 5,
                                   decoration: BoxDecoration(
@@ -113,16 +131,23 @@ class WordDetailScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Expanded(
-                                  child: Text(s,
-                                      style: theme.textTheme.bodyLarge
-                                          ?.copyWith(height: 1.5)),
+                                  child: Text(
+                                    s,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      height: 1.5,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         if (entry.forms.isNotEmpty) ...[
                           const SizedBox(height: 10),
-                          Divider(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4)),
+                          Divider(
+                            color: theme.colorScheme.outlineVariant.withValues(
+                              alpha: 0.4,
+                            ),
+                          ),
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 8,
@@ -130,14 +155,21 @@ class WordDetailScreen extends StatelessWidget {
                             children: [
                               for (final f in entry.forms)
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: theme.colorScheme.surfaceContainerHighest
+                                    color: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest
                                         .withValues(alpha: 0.5),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Text('${f.label} ${f.form}',
-                                      style: theme.textTheme.labelMedium),
+                                  child: Text(
+                                    '${f.label} ${f.form}',
+                                    style: theme.textTheme.labelMedium,
+                                  ),
                                 ),
                             ],
                           ),
@@ -154,23 +186,33 @@ class WordDetailScreen extends StatelessWidget {
                         height: 50,
                         child: inBook
                             ? OutlinedButton.icon(
-                                onPressed: () => state.removeFromWrongBook(word.id),
-                                icon: const Icon(Icons.bookmark_remove_outlined, size: 18),
+                                onPressed: () =>
+                                    state.removeFromWrongBook(word.id),
+                                icon: const Icon(
+                                  Icons.bookmark_remove_outlined,
+                                  size: 18,
+                                ),
                                 label: const Text('已在错题本，点一下移出'),
                               )
                             : FilledButton.icon(
                                 onPressed: () => state.addToWrongBook(word),
-                                icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                                icon: const Icon(
+                                  Icons.bookmark_add_outlined,
+                                  size: 18,
+                                ),
                                 label: const Text('加入错题本'),
                               ),
                       );
                     },
                   ),
                   const SizedBox(height: 10),
-                  Text('释义与音标来自 ECDICT（MIT）',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelSmall
-                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  Text(
+                    '释义与音标来自 ECDICT（MIT）',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),

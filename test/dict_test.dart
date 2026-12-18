@@ -12,21 +12,28 @@ import 'package:langobei/models/word.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Word wordOf(String id, String word) => Word(
-      id: id,
-      word: word,
-      phonetic: '',
-      pos: '',
-      meaning: '释义',
-      level: 'easy',
-      tier: 'core',
-    );
+  id: id,
+  word: word,
+  phonetic: '',
+  pos: '',
+  meaning: '释义',
+  level: 'easy',
+  tier: 'core',
+);
 
 /// 假词典：三四个词，够验证前缀 / 包含 / 变形词三条路径
 DictService fakeDict() {
   final data = <String, String>{
     DictService.manifestAsset: '{"total":3}',
     'assets/dict/g.json': jsonEncode([
-      {'w': 'give', 't': 'vt. 给；赠送', 'p': 'ɡɪv', 'o': 'v', 'g': ['gk'], 'f': 400},
+      {
+        'w': 'give',
+        't': 'vt. 给；赠送',
+        'p': 'ɡɪv',
+        'o': 'v',
+        'g': ['gk'],
+        'f': 400,
+      },
       {'w': 'given', 't': 'adj. 给定的', 'p': 'ˈɡɪvn'},
       {'w': 'giver', 't': 'n. 给予者'},
     ]),
@@ -66,7 +73,8 @@ void main() {
     });
 
     test('词频决定分级', () {
-      DictEntry at(int rank) => DictEntry(word: 'x', translation: 'x', frq: rank);
+      DictEntry at(int rank) =>
+          DictEntry(word: 'x', translation: 'x', frq: rank);
       expect(at(2500).level, 'easy');
       expect(at(5000).level, 'normal');
       expect(at(15000).level, 'hard');
@@ -110,7 +118,10 @@ void main() {
 
     test('前缀查不到就退化成包含匹配', () async {
       final hits = await fakeDict().suggest('iv');
-      expect(hits.map((h) => h.entry.word), containsAll(['give', 'given', 'giver']));
+      expect(
+        hits.map((h) => h.entry.word),
+        containsAll(['give', 'given', 'giver']),
+      );
     });
 
     test('变形词反查原形', () async {
@@ -136,8 +147,12 @@ void main() {
 
   group('错题本', () {
     WordBankRegistry registryOf(List<Word> bankWords) {
-      final meta =
-          const WordBankMeta(id: 'core', name: '高考：我是菜鸟', subtitle: '测试库', builtin: true);
+      final meta = const WordBankMeta(
+        id: 'core',
+        name: '高考：我是菜鸟',
+        subtitle: '测试库',
+        builtin: true,
+      );
       return WordBankRegistry(
         storage: MemoryBankStorage(),
         builtins: [BankSummary(meta: meta, wordCount: bankWords.length)],
@@ -203,7 +218,10 @@ void main() {
       final words = [wordOf('a', 'apple'), wordOf('b', 'banana')];
       final s = await newState(words);
       await s.addToWrongBook(words.first);
-      final queue = s.pickStudyWords(size: 20, seed: 1).map((w) => w.id).toList();
+      final queue = s
+          .pickStudyWords(size: 20, seed: 1)
+          .map((w) => w.id)
+          .toList();
       expect(queue, isNot(contains('a')));
       expect(queue, contains('b'));
     });

@@ -31,7 +31,9 @@ class BankSummary {
     // 拼起来会变成 "3849 词 · 3849 词 · …"，这里去掉重复。
     if (sub.isEmpty) return count;
     if (sub.startsWith(count)) {
-      final rest = sub.substring(count.length).replaceFirst(RegExp(r'^\s*[·•]\s*'), '');
+      final rest = sub
+          .substring(count.length)
+          .replaceFirst(RegExp(r'^\s*[·•]\s*'), '');
       return rest.isEmpty ? count : '$count · $rest';
     }
     return '$count · $sub';
@@ -69,20 +71,22 @@ class WordBankRegistry {
       final id = (item['id'] as String?)?.trim();
       final asset = (item['asset'] as String?)?.trim();
       if (id == null || id.isEmpty || asset == null || asset.isEmpty) continue;
-      builtins.add(BankSummary(
-        meta: WordBankMeta(
-          id: id,
-          name: (item['name'] as String?)?.trim() ?? id,
-          subtitle: (item['subtitle'] as String?)?.trim() ?? '',
-          description: (item['description'] as String?)?.trim() ?? '',
-          author: (item['author'] as String?)?.trim() ?? '',
-          version: (item['version'] as String?)?.trim() ?? '1.0.0',
-          builtin: true,
-          assetPath: asset,
-          tierFilter: (item['tier'] as String?)?.trim(),
+      builtins.add(
+        BankSummary(
+          meta: WordBankMeta(
+            id: id,
+            name: (item['name'] as String?)?.trim() ?? id,
+            subtitle: (item['subtitle'] as String?)?.trim() ?? '',
+            description: (item['description'] as String?)?.trim() ?? '',
+            author: (item['author'] as String?)?.trim() ?? '',
+            version: (item['version'] as String?)?.trim() ?? '1.0.0',
+            builtin: true,
+            assetPath: asset,
+            tierFilter: (item['tier'] as String?)?.trim(),
+          ),
+          wordCount: (item['wordCount'] as num?)?.toInt() ?? 0,
         ),
-        wordCount: (item['wordCount'] as num?)?.toInt() ?? 0,
-      ));
+      );
     }
     final registry = WordBankRegistry(storage: storage, builtins: builtins);
     await registry.reloadIndex();
@@ -136,7 +140,10 @@ class WordBankRegistry {
     final summary = byId(id);
     if (summary == null) return null;
     if (summary.builtin) return AssetBankSource(summary.meta);
-    return ImportedBankSource(meta: summary.meta, readRaw: () => storage.read(id));
+    return ImportedBankSource(
+      meta: summary.meta,
+      readRaw: () => storage.read(id),
+    );
   }
 
   /// 导入一份词库文本（从文件或粘贴）。成功后已落盘并更新索引。

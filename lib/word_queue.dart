@@ -64,7 +64,9 @@ List<Word> buildBalancedQueue(Map<String, List<Word>> buckets, {Random? rng}) {
       final others = tied.where((l) => l != previous).toList();
       if (others.isNotEmpty) choices = others;
     }
-    pick = choices.length == 1 ? choices.first : choices[random.nextInt(choices.length)];
+    pick = choices.length == 1
+        ? choices.first
+        : choices[random.nextInt(choices.length)];
     out.add(buckets[pick]![cursor[pick]!]);
     cursor[pick] = cursor[pick]! + 1;
   }

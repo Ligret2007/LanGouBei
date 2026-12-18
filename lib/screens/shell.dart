@@ -2,132 +2,117 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../motion.dart';
-import '../widgets/glass.dart';
+import '../widgets/tab_bar.dart';
 import 'more_screen.dart';
 import 'quant_screen.dart';
 import 'reflect_screen.dart';
 import 'study_screen.dart';
 
-/// 四个入口（两套材质共用）。SF Symbol 用于 iOS 原生玻璃底栏。
-const List<GlassTabItem> _kNavItems = [
-  GlassTabItem(
-    icon: Icons.bolt_outlined,
-    selectedIcon: Icons.bolt,
-    label: '知新',
-    sfSymbol: 'bolt',
-    selectedSfSymbol: 'bolt.fill',
-  ),
-  GlassTabItem(
-    icon: Icons.history_edu_outlined,
-    selectedIcon: Icons.history_edu,
-    label: '反思',
-    sfSymbol: 'book',
-    selectedSfSymbol: 'book.fill',
-  ),
-  GlassTabItem(
-    icon: Icons.insights_outlined,
-    selectedIcon: Icons.insights,
-    label: '量化',
-    sfSymbol: 'chart.line.uptrend.xyaxis',
-    selectedSfSymbol: 'chart.line.uptrend.xyaxis',
-  ),
-  GlassTabItem(
-    icon: Icons.tune_outlined,
-    selectedIcon: Icons.tune,
-    label: '更多',
-    sfSymbol: 'slider.horizontal.3',
-    selectedSfSymbol: 'slider.horizontal.3',
-  ),
+const _items = [
+  TabDestination('知新', Icons.bolt_outlined, Icons.bolt_rounded),
+  TabDestination('反思', Icons.menu_book_outlined, Icons.menu_book_rounded),
+  TabDestination('量化', Icons.insights_outlined, Icons.insights_rounded),
+  TabDestination('更多', Icons.tune_outlined, Icons.tune_rounded),
 ];
 
 class Shell extends StatefulWidget {
   final AppState state;
-
   const Shell({super.key, required this.state});
 
   @override
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
-  int _index = 0;
-  final GlobalKey<ReflectScreenState> _reflectKey = GlobalKey<ReflectScreenState>();
-
-  void _select(int i) {
-    if (i == _index) return;
-    setState(() => _index = i);
-    // 从「知新」清掉的错题，切到「反思」时要同步
-    if (i == 1) _reflectKey.currentState?.refreshIfStale();
-  }
-
-  Widget _page(int i) {
-    return switch (i) {
-      0 => StudyScreen(state: widget.state),
-      1 => ReflectScreen(key: _reflectKey, state: widget.state),
-      2 => QuantScreen(state: widget.state),
-      _ => MoreScreen(state: widget.state),
-    };
-  }
-
+class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
+  final _reflectKey = GlobalKey<ReflectScreenState>();
+  late final _page = AnimationController(
+    vsync: this,
+    upperBound: _items.length - 1.0,
+  );
   @override
-  Widget build(BuildContext context) {
-    // 当前页放最上层，其余页在下面待命：切页时新页从一侧滑入、旧页向反侧淡出。
-    // 四页都一直装着（不清状态），只是非当前页不响应触摸、不进语义树。
-    final order = <int>[for (var i = 0; i < 4; i++) if (i != _index) i, _index];
+  void dispose() {
+    _page.dispose();
+    super.dispose();
+  }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      // 玻璃底栏后面需要有真实内容才能看清折射
-      extendBody: kLiquidGlass,
-      body: Stack(
-        children: [
-          for (final i in order)
-            _TabLayer(
-              // 必须带 key：切页时当前页会被提到最上层（顺序变了），
-              // 没有 key 的话 Flutter 按位置复用元素，整页会被当成换了控件直接替换，
-              // 过渡动画就不会跑。
-              key: ValueKey(i),
-              active: i == _index,
-              // 整屏平移：被选中的回到原位，其余的推到屏幕外一整屏
-              // （左页推到左边、右页推到右边），两页同向滑动像翻页
-              offset: i == _index ? Offset.zero : Offset(i < _index ? -1.0 : 1.0, 0),
-              child: RepaintBoundary(child: _page(i)),
-            ),
-        ],
-      ),
-      // 底栏：两套材质共用同一组入口、同一个回调。
-      // iOS 26+ 走原生 UIKit 玻璃；其余平台走普通 Material 底栏。
-      bottomNavigationBar: GlassTabBar(
-        selectedIndex: _index,
-        onSelected: _select,
-        items: _kNavItems,
-      ),
+  void _scrub(double position) {
+    // 设置 value 会立即停止尚未完成的点按动画，不排队、不启动第二个时钟。
+    _page.value = position;
+  }
+
+  void _select(int index, {bool snap = false}) {
+    if (index == 1) _reflectKey.currentState?.refreshIfStale();
+    final duration = Motion.duration(
+      context,
+      snap ? Motion.settle : Motion.page,
+    );
+    if (duration == Duration.zero || _page.value == index) {
+      _page.value = index.toDouble();
+      return;
+    }
+    _page.animateTo(
+      index.toDouble(),
+      duration: duration,
+      curve: snap ? Motion.snap : Motion.emphasized,
     );
   }
-}
-
-/// 一页内容：整屏横向平移——切走时推向一侧，切回时从同侧滑回。
-/// 不做淡入淡出，两页同时滑动，接缝处拼成"翻过去"的画面。
-class _TabLayer extends StatelessWidget {
-  final bool active;
-  final Offset offset;
-  final Widget child;
-
-  const _TabLayer({super.key, required this.active, required this.offset, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: !active,
-      child: ExcludeSemantics(
-        excluding: !active,
-        child: AnimatedSlide(
-          offset: offset,
-          duration: Motion.page,
-          curve: Motion.emphasized,
-          // 不在前台的页面暂停自己的动画，省电
-          child: TickerMode(enabled: active, child: child),
+    final pages = [
+      StudyScreen(
+        key: ValueKey(widget.state.settings.bank),
+        state: widget.state,
+      ),
+      ReflectScreen(key: _reflectKey, state: widget.state),
+      QuantScreen(state: widget.state),
+      MoreScreen(state: widget.state),
+    ];
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      // 只有内容视口移动。底栏采样静止的背景，不采样滑动的文字或换词动画。
+      body: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            for (var i = 0; i < pages.length; i++)
+              AnimatedBuilder(
+                animation: _page,
+                child: RepaintBoundary(child: pages[i]),
+                builder: (context, child) {
+                  final dx = i - _page.value;
+                  final hidden = dx.abs() >= 1;
+                  final inactive = dx != 0;
+                  return Offstage(
+                    offstage: hidden,
+                    child: TickerMode(
+                      enabled: !hidden,
+                      child: ExcludeFocus(
+                        excluding: inactive,
+                        child: ExcludeSemantics(
+                          excluding: inactive,
+                          child: IgnorePointer(
+                            ignoring: inactive,
+                            child: FractionalTranslation(
+                              translation: Offset(dx, 0),
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
         ),
+      ),
+      bottomNavigationBar: GlassTabBar(
+        position: _page,
+        items: _items,
+        onSelected: _select,
+        onScrub: _scrub,
+        onRelease: (index) => _select(index ?? _page.value.round(), snap: true),
       ),
     );
   }

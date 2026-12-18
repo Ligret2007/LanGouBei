@@ -105,7 +105,9 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
     surfaceContainerLow: isDark ? kDarkSurfaceLow : kLightSurfaceLow,
     surfaceContainer: isDark ? kDarkSurface : kLightSurface,
     surfaceContainerHigh: isDark ? kDarkSurfaceHigh : kLightSurfaceHigh,
-    surfaceContainerHighest: isDark ? const Color(0xFF2A2B30) : const Color(0xFFE9EAEE),
+    surfaceContainerHighest: isDark
+        ? const Color(0xFF2A2B30)
+        : const Color(0xFFE9EAEE),
     surfaceDim: isDark ? kDarkScaffold : const Color(0xFFE6E7EB),
     surfaceBright: isDark ? const Color(0xFF33353A) : Colors.white,
     outline: isDark ? kDarkOutline : kLightOutline,
@@ -122,7 +124,9 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: false,
-      systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      systemOverlayStyle: isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w700,
@@ -230,7 +234,11 @@ class SurfaceCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return card;
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(22), child: card);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: card,
+    );
   }
 }
 
@@ -245,13 +253,24 @@ class GridBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final line = (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.07 : 0.045);
-    return CustomPaint(
-      painter: _GridPainter(
-        color: line,
-        accent: theme.colorScheme.primary.withValues(alpha: dark ? 0.05 : 0.035),
-      ),
-      child: child,
+    final line = (dark ? Colors.white : Colors.black).withValues(
+      alpha: dark ? 0.07 : 0.045,
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: _GridPainter(
+              color: line,
+              accent: theme.colorScheme.primary.withValues(
+                alpha: dark ? 0.08 : 0.055,
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
     );
   }
 }
@@ -278,12 +297,20 @@ class _GridPainter extends CustomPainter {
     // 细线每 28 一档；每 4 档（112）画一条稍亮的强调线，像坐标纸
     var i = 0;
     for (double x = 0; x <= size.width; x += _step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), i % 4 == 0 ? bold : fine);
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        i % 4 == 0 ? bold : fine,
+      );
       i++;
     }
     i = 0;
     for (double y = 0; y <= size.height; y += _step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), i % 4 == 0 ? bold : fine);
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        i % 4 == 0 ? bold : fine,
+      );
       i++;
     }
   }
@@ -313,8 +340,13 @@ class TagChip extends StatelessWidget {
         color: c.withValues(alpha: strength),
         borderRadius: BorderRadius.circular(7),
       ),
-      child: Text(text,
-          style: theme.textTheme.labelSmall?.copyWith(color: c, fontWeight: FontWeight.w600)),
+      child: Text(
+        text,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: c,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

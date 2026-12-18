@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
-import '../widgets/glass.dart';
+import '../models/word.dart';
 import '../theme.dart';
+import '../widgets/glass.dart';
 
-/// 量化：倒计时、连续天数、正确率、掌握度、错题数、七天柱状图
+/// 量化：倒计时、连续天数、正确率、掌握度、错题数、七天柱状图。
 class QuantScreen extends StatelessWidget {
   final AppState state;
 
@@ -13,13 +14,17 @@ class QuantScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final stat = state.todayStat;
-    final days = state.daysToExam;
     final recent = state.recentDays(7);
-    final maxChoices = recent.fold<int>(1, (m, e) => e.value.choices > m ? e.value.choices : m);
     final weekChoices = recent.fold<int>(0, (s, e) => s + e.value.choices);
     final weekCorrect = recent.fold<int>(0, (s, e) => s + e.value.correct);
-    final weekAccuracy = weekChoices == 0 ? 0 : weekCorrect / weekChoices;
+    final heading = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    final secondary = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -27,203 +32,207 @@ class QuantScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            Text('量化',
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+            Text(
+              '量化',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.primary,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text('把进度看得见，才不容易半途而废',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 16),
-
-            // 倒计时 + 连续天数
-            GlassCard(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('距离高考还有',
-                            style: theme.textTheme.labelMedium
-                                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                        const SizedBox(height: 6),
-                        if (days != null)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text('$days',
-                                  style: theme.textTheme.displaySmall?.copyWith(
-                                    fontWeight: FontWeight.w900,
-                                    color: theme.colorScheme.primary,
-                                    height: 1,
-                                  )),
-                              const SizedBox(width: 4),
-                              Text('天',
-                                  style: theme.textTheme.titleMedium
-                                      ?.copyWith(color: theme.colorScheme.primary)),
-                            ],
-                          )
-                        else
-                          Text('未设置高考年份',
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                        if (state.settings.examYear != null)
-                          Text('${state.settings.examYear} 年 6 月 7 日',
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(color: theme.colorScheme.outline)),
-                      ],
+            Text('把进度看得见，才不容易半途而废', style: secondary),
+            const SizedBox(height: 18),
+            _Countdown(state: state),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final scaler = MediaQuery.textScalerOf(context);
+                final sideBySide = width >= scaler.scale(14) * 10 + 88;
+                final cardWidth = sideBySide ? (width - 12) / 2 : width;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: cardWidth,
+                      child: _MetricCard(
+                        label: '今日正确率',
+                        value: stat.choices == 0
+                            ? '--'
+                            : '${(stat.accuracy * 100).round()}%',
+                        hint: '今日 ${stat.choices} 次选择',
+                        icon: Icons.track_changes_rounded,
+                        color: scheme.primary,
+                      ),
                     ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: kAccent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(16),
+                    SizedBox(
+                      width: cardWidth,
+                      child: _MetricCard(
+                        label: '错题本',
+                        value: '${state.wrongCount}',
+                        hint: '待清出',
+                        icon: Icons.menu_book_rounded,
+                        color: kWarn,
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        const Icon(Icons.local_fire_department_rounded, color: kAccent, size: 22),
-                        const SizedBox(height: 4),
-                        Text('${state.streak} 天',
-                            style: theme.textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w800, color: kAccent)),
-                        Text('已连续',
-                            style: theme.textTheme.labelSmall
-                                ?.copyWith(color: kAccent.withValues(alpha: 0.9))),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _MetricCard(
-                    label: '今日正确率',
-                    value: stat.choices == 0 ? '--' : '${(stat.accuracy * 100).round()}%',
-                    hint: '今日 ${stat.choices} 次选择',
-                    icon: Icons.track_changes_rounded,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _MetricCard(
-                    label: '错题本',
-                    value: '${state.wrongCount}',
-                    hint: '待清出',
-                    icon: Icons.menu_book_rounded,
-                    color: kWarn,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // 掌握度
-            GlassCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('已掌握',
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700)),
-                      const Spacer(),
-                      Text('${state.masteredCount} / ${state.bankTotal}',
-                          style: theme.textTheme.labelMedium
-                              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: LinearProgressIndicator(
-                      value: state.masteredRatio,
-                      minHeight: 16,
-                      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.10),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text('${(state.masteredRatio * 100).toStringAsFixed(1)}%',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.primary,
-                      )),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('7 日成果',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                const Spacer(),
-                Text(
-                  weekChoices == 0
-                      ? '这 7 天还没开始'
-                      : '$weekChoices 次选择 · 正确率 ${(weekAccuracy * 100).round()}%',
-                  style: theme.textTheme.labelMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 12),
             GlassCard(
-              child: SizedBox(
-                height: 180,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: recent.map((e) {
-                    final total = e.value.choices;
-                    final ratio = maxChoices == 0 ? 0.0 : total / maxChoices;
-                    final isToday = e.key == AppState.dayKey();
-                    return Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text('$total',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              )),
-                          const SizedBox(height: 4),
-                          Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 5),
-                            height: 110 * ratio + 4,
-                            decoration: BoxDecoration(
-                              color: isToday
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.primary.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            e.key.substring(5),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: isToday
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                              fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
-                            ),
-                          ),
-                        ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      Text('已掌握', style: heading),
+                      Text(
+                        '${state.masteredCount} / ${state.bankTotal}',
+                        style: secondary,
                       ),
-                    );
-                  }).toList(),
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  LinearProgressIndicator(
+                    value: state.masteredRatio,
+                    minHeight: 10,
+                    borderRadius: BorderRadius.circular(8),
+                    backgroundColor: scheme.primary.withValues(alpha: 0.10),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${(state.masteredRatio * 100).toStringAsFixed(1)}%',
+                    style: heading?.copyWith(color: scheme.primary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('7 日成果', style: heading),
+                  const SizedBox(height: 4),
+                  Text(
+                    weekChoices == 0
+                        ? '这 7 天还没开始'
+                        : '$weekChoices 次选择 · 正确率 ${(weekCorrect * 100 / weekChoices).round()}%',
+                    style: secondary,
+                  ),
+                  const SizedBox(height: 18),
+                  _WeekChart(recent: recent),
+                ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Countdown extends StatelessWidget {
+  final AppState state;
+
+  const _Countdown({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final days = state.daysToExam;
+    final label = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final streak = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: kAccent.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.local_fire_department_rounded,
+            color: kAccent,
+            size: 22,
+          ),
+          const SizedBox(height: 4),
+          Text('已连续', style: label),
+          Text(
+            '${state.streak} 天',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+    final countdown = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('距离高考还有', style: label),
+        const SizedBox(height: 4),
+        if (days != null)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '$days',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '天',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: scheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Text('未设置高考年份', style: theme.textTheme.titleMedium),
+        if (state.settings.examYear != null)
+          Text('${state.settings.examYear} 年 6 月 7 日', style: label),
+      ],
+    );
+    return GlassCard(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth <
+              MediaQuery.textScalerOf(context).scale(16) * 15) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [countdown, const SizedBox(height: 14), streak],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(flex: 3, child: countdown),
+              const SizedBox(width: 10),
+              Flexible(
+                flex: 2,
+                child: Align(alignment: Alignment.centerRight, child: streak),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -248,22 +257,138 @@ class _MetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return GlassCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 22),
+          Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
-          Text(value,
-              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            value,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(label,
-              style: theme.textTheme.labelMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          Text(hint,
-              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline)),
+          Text(
+            hint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// 七列放不下日期或计数时改画横条，不缩小用户设置的字号。
+class _WeekChart extends StatelessWidget {
+  final List<MapEntry<String, DayStat>> recent;
+
+  const _WeekChart({required this.recent});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final today = AppState.dayKey();
+    final maxChoices = recent.fold<int>(
+      1,
+      (m, e) => e.value.choices > m ? e.value.choices : m,
+    );
+    final label = theme.textTheme.labelSmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaled = MediaQuery.textScalerOf(context)
+            .scale(label?.fontSize ?? 11);
+        final horizontal =
+            constraints.maxWidth / recent.length < 3.2 * scaled ||
+            maxChoices > 9999;
+        final bars = recent.map((e) {
+          final total = e.value.choices;
+          final ratio = total / maxChoices;
+          final isToday = e.key == today;
+          final color = isToday
+              ? scheme.primary
+              : scheme.primary.withValues(alpha: 0.35);
+          final date = Text(
+            e.key.substring(5),
+            style: isToday
+                ? label?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  )
+                : label,
+          );
+          final count = Text('$total', style: label);
+          final Widget chart;
+          if (horizontal) {
+            chart = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [date, count],
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 8,
+                  color: color,
+                  borderRadius: BorderRadius.circular(6),
+                  backgroundColor: scheme.primary.withValues(alpha: 0.08),
+                ),
+              ],
+            );
+          } else {
+            chart = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                count,
+                const SizedBox(height: 5),
+                Container(
+                  width: 18,
+                  height: 100 * ratio + 4,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                date,
+              ],
+            );
+          }
+          return Semantics(
+            label: '${e.key}，$total 次选择',
+            excludeSemantics: true,
+            child: chart,
+          );
+        }).toList();
+        return horizontal
+            ? Column(spacing: 12, children: bars)
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [for (final bar in bars) Expanded(child: bar)],
+              );
+      },
     );
   }
 }

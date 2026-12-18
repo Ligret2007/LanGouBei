@@ -7,15 +7,15 @@ import 'package:langobei/bank/bank_storage.dart';
 import 'package:langobei/bank/word_bank.dart';
 
 String bankJson(String id, String name, List<String> words) => jsonEncode({
-      'format': kBankFormat,
-      'formatVersion': kBankFormatVersion,
-      'id': id,
-      'name': name,
-      'subtitle': '${words.length} 词',
-      'words': [
-        for (final w in words) {'word': w, 'meaning': '$w 的释义'},
-      ],
-    });
+  'format': kBankFormat,
+  'formatVersion': kBankFormatVersion,
+  'id': id,
+  'name': name,
+  'subtitle': '${words.length} 词',
+  'words': [
+    for (final w in words) {'word': w, 'meaning': '$w 的释义'},
+  ],
+});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,8 +26,14 @@ void main() {
       final registry = await WordBankRegistry.fromAssets(storage: storage);
 
       // 两个高考库 + ECDICT 的四个考试词库
-      expect(registry.builtins.map((b) => b.id),
-          ['core', 'ext', 'cet4', 'cet6', 'ielts', 'ky']);
+      expect(registry.builtins.map((b) => b.id), [
+        'core',
+        'ext',
+        'cet4',
+        'cet6',
+        'ielts',
+        'ky',
+      ]);
       expect(registry.builtins.first.name, '高考：我是菜鸟');
       expect(registry.builtins.first.wordCount, 3014);
       expect(registry.builtins[1].wordCount, 3540);
@@ -37,7 +43,9 @@ void main() {
     });
 
     test('内置词库真能加载，且 tier 过滤正确', () async {
-      final registry = await WordBankRegistry.fromAssets(storage: MemoryBankStorage());
+      final registry = await WordBankRegistry.fromAssets(
+        storage: MemoryBankStorage(),
+      );
 
       final core = await registry.sourceOf('core')!.load();
       final ext = await registry.sourceOf('ext')!.load();
@@ -53,15 +61,22 @@ void main() {
     });
 
     test('ECDICT 的四个考试词库真能加载', () async {
-      final registry = await WordBankRegistry.fromAssets(storage: MemoryBankStorage());
+      final registry = await WordBankRegistry.fromAssets(
+        storage: MemoryBankStorage(),
+      );
       for (final id in ['cet4', 'cet6', 'ielts', 'ky']) {
         final bank = await registry.sourceOf(id)!.load();
         expect(bank.wordCount, greaterThan(2000), reason: '$id 词条太少');
         expect(bank.words.every((w) => w.word.isNotEmpty), isTrue);
-        expect(bank.words.every((w) => w.meaning.isNotEmpty), isTrue,
-            reason: '$id 有词条没有释义');
         expect(
-          bank.words.every((w) => ['easy', 'normal', 'hard', 'extra'].contains(w.level)),
+          bank.words.every((w) => w.meaning.isNotEmpty),
+          isTrue,
+          reason: '$id 有词条没有释义',
+        );
+        expect(
+          bank.words.every(
+            (w) => ['easy', 'normal', 'hard', 'extra'].contains(w.level),
+          ),
           isTrue,
           reason: '$id 出现了不认识的分级',
         );
@@ -120,8 +135,14 @@ void main() {
       final storage = MemoryBankStorage();
       final registry = await WordBankRegistry.fromAssets(storage: storage);
 
-      final a = await registry.import(bankJson('imported', 'A', ['x']), filename: 'words.json');
-      final b = await registry.import(bankJson('imported', 'B', ['y']), filename: 'words.json');
+      final a = await registry.import(
+        bankJson('imported', 'A', ['x']),
+        filename: 'words.json',
+      );
+      final b = await registry.import(
+        bankJson('imported', 'B', ['y']),
+        filename: 'words.json',
+      );
       expect(a.bank.id, isNot(b.bank.id));
       expect(registry.imported.length, 2);
     });

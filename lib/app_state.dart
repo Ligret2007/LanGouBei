@@ -71,12 +71,15 @@ class AppState extends ChangeNotifier {
       try {
         final s = jsonDecode(saved) as Map<String, dynamic>;
         progress = (s['progress'] as Map<String, dynamic>? ?? {}).map(
-          (k, v) => MapEntry(k, WordProgress.fromJson(v as Map<String, dynamic>)),
+          (k, v) =>
+              MapEntry(k, WordProgress.fromJson(v as Map<String, dynamic>)),
         );
         daily = (s['daily'] as Map<String, dynamic>? ?? {}).map(
           (k, v) => MapEntry(k, DayStat.fromJson(v as Map<String, dynamic>)),
         );
-        settings = Settings.fromJson(s['settings'] as Map<String, dynamic>? ?? {});
+        settings = Settings.fromJson(
+          s['settings'] as Map<String, dynamic>? ?? {},
+        );
         extraWrong = (s['extra'] as Map<String, dynamic>? ?? {}).map(
           (k, v) => MapEntry(k, Word.fromJson(v as Map<String, dynamic>)),
         );
@@ -113,13 +116,13 @@ class AppState extends ChangeNotifier {
 
   /// 存档内容：写盘和「导出数据」共用同一份格式，导出的东西就是能用来恢复的东西
   Map<String, dynamic> toSnapshot() => {
-        'progress': progress.map((k, v) => MapEntry(k, v.toJson())),
-        'daily': daily.map((k, v) => MapEntry(k, v.toJson())),
-        'extra': extraWrong.map((k, v) => MapEntry(k, v.toJson())),
-        'settings': settings.toJson(),
-        'streak': streak,
-        'lastStudyDay': lastStudyDay,
-      };
+    'progress': progress.map((k, v) => MapEntry(k, v.toJson())),
+    'daily': daily.map((k, v) => MapEntry(k, v.toJson())),
+    'extra': extraWrong.map((k, v) => MapEntry(k, v.toJson())),
+    'settings': settings.toJson(),
+    'streak': streak,
+    'lastStudyDay': lastStudyDay,
+  };
 
   Future<void> _saveNow() async {
     await _prefs?.setString(_key, jsonEncode(toSnapshot()));
@@ -212,11 +215,13 @@ class AppState extends ChangeNotifier {
 
   int get wrongCount => wrongBookWords.length;
 
-  int get masteredCount => bankWords.where((w) => progress[w.id]?.mastered ?? false).length;
+  int get masteredCount =>
+      bankWords.where((w) => progress[w.id]?.mastered ?? false).length;
 
   double get masteredRatio => bankTotal == 0 ? 0 : masteredCount / bankTotal;
 
-  int get studiedCount => bankWords.where((w) => progress[w.id]?.seen ?? false).length;
+  int get studiedCount =>
+      bankWords.where((w) => progress[w.id]?.seen ?? false).length;
 
   /// 当前词库里各分级的词数（easy / normal / hard / extra）
   Map<String, int> get levelCounts {
@@ -228,7 +233,10 @@ class AppState extends ChangeNotifier {
   }
 
   double get overallAccuracy {
-    final total = progress.values.fold<int>(0, (s, p) => s + p.knowCount + p.fuzzyCount + p.unknownCount);
+    final total = progress.values.fold<int>(
+      0,
+      (s, p) => s + p.knowCount + p.fuzzyCount + p.unknownCount,
+    );
     if (total == 0) return 0;
     final correct = progress.values.fold<int>(0, (s, p) => s + p.knowCount);
     return correct / total;
@@ -252,11 +260,13 @@ class AppState extends ChangeNotifier {
   /// [seed] 只给测试用：不传就用一个真随机种子，所以每次进「知新」顺序都是新的，
   /// 但同一轮里固定不变。
   List<Word> pickStudyWords({int size = 20, int? seed}) {
-    final buckets = bucketByLevel(bankWords.where((w) {
-      final p = progress[w.id];
-      if (p == null) return true;
-      return !p.mastered && !p.inWrongBook;
-    }));
+    final buckets = bucketByLevel(
+      bankWords.where((w) {
+        final p = progress[w.id];
+        if (p == null) return true;
+        return !p.mastered && !p.inWrongBook;
+      }),
+    );
 
     final rng = Random(seed ?? _seedSource.nextInt(1 << 31));
     for (final level in kLevels) {
@@ -266,8 +276,11 @@ class AppState extends ChangeNotifier {
         (progress[w.id] == null ? fresh : seen).add(w);
       }
       fresh.shuffle(rng);
-      seen.sort((a, b) => (progress[a.id]?.lastSeenMs ?? 0)
-          .compareTo(progress[b.id]?.lastSeenMs ?? 0));
+      seen.sort(
+        (a, b) => (progress[a.id]?.lastSeenMs ?? 0).compareTo(
+          progress[b.id]?.lastSeenMs ?? 0,
+        ),
+      );
       buckets[level] = [...fresh, ...seen];
     }
 
@@ -283,7 +296,10 @@ class AppState extends ChangeNotifier {
 
   List<StudyItem> buildReflectQueue({int size = 20}) {
     final list = wrongBookWords.toList()..shuffle(_random);
-    return list.take(size).map((w) => StudyItem(w, fromWrongBook: true)).toList();
+    return list
+        .take(size)
+        .map((w) => StudyItem(w, fromWrongBook: true))
+        .toList();
   }
 
   // ---------------- 记录选择 ----------------
@@ -297,7 +313,9 @@ class AppState extends ChangeNotifier {
     bool isReviewCard = false,
   }) {
     final p = progress[word.id] ?? WordProgress();
-    final effective = (!fromReflect && elapsedMs > 3000) ? Rating.fuzzy : choice;
+    final effective = (!fromReflect && elapsedMs > 3000)
+        ? Rating.fuzzy
+        : choice;
 
     if (choice == Rating.confirm) {
       p.knowCount += 1;
@@ -354,7 +372,10 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------------- 设置 ----------------
-  Future<void> completeOnboarding({required String bank, required int? examYear}) async {
+  Future<void> completeOnboarding({
+    required String bank,
+    required int? examYear,
+  }) async {
     settings = Settings(onboarded: true, bank: bank, examYear: examYear);
     notifyListeners();
     await _saveNow();

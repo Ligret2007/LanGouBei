@@ -62,7 +62,8 @@ class DictService {
       try {
         final list = jsonDecode(raw) as List<dynamic>;
         return [
-          for (final item in list) DictEntry.fromJson(item as Map<String, dynamic>),
+          for (final item in list)
+            DictEntry.fromJson(item as Map<String, dynamic>),
         ];
       } catch (_) {
         return const <DictEntry>[];

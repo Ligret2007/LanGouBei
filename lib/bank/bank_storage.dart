@@ -42,7 +42,8 @@ class PlatformBankStorage implements BankStorage {
 
   @override
   Future<List<String>> listImported() async {
-    final ids = await _channel.invokeMethod<List<Object?>>('listBanks') ?? const [];
+    final ids =
+        await _channel.invokeMethod<List<Object?>>('listBanks') ?? const [];
     return [
       for (final id in ids)
         if (id is String) id,
@@ -64,7 +65,8 @@ class PlatformBankStorage implements BankStorage {
   }
 
   @override
-  Future<String?> readIndex() async => await _channel.invokeMethod<String>('readIndex');
+  Future<String?> readIndex() async =>
+      await _channel.invokeMethod<String>('readIndex');
 
   @override
   Future<void> writeIndex(String json) async {
@@ -73,7 +75,9 @@ class PlatformBankStorage implements BankStorage {
 
   @override
   Future<PickedBankFile?> pickFile() async {
-    final data = await _channel.invokeMapMethod<String, Object?>('pickBankFile');
+    final data = await _channel.invokeMapMethod<String, Object?>(
+      'pickBankFile',
+    );
     if (data == null) return null;
     final content = data['content'];
     if (content is! String) return null;

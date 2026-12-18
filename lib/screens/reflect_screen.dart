@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models/word.dart';
 import '../widgets/card_switch.dart';
+import '../widgets/glass.dart';
 import '../theme.dart';
 import '../widgets/flip_card.dart';
 
@@ -43,11 +44,13 @@ class ReflectScreenState extends State<ReflectScreen> {
     _shownAt = DateTime.now();
   }
 
-/// 切回这个 tab 时调用：错题本变了就重建队列，避免显示已经被移出的卡片
+  /// 切回这个 tab 时调用：错题本变了就重建队列，避免显示已经被移出的卡片
   void refreshIfStale() {
     final stale = _queue.isEmpty
         ? _state.wrongCount > 0
-        : _queue.any((i) => !(_state.progress[i.word.id]?.inWrongBook ?? false));
+        : _queue.any(
+            (i) => !(_state.progress[i.word.id]?.inWrongBook ?? false),
+          );
     if (stale) setState(_regenerate);
   }
 
@@ -87,47 +90,80 @@ class ReflectScreenState extends State<ReflectScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: Column(
-          children: [
-            _header(theme),
-            Expanded(child: _finished ? _finishedView(theme) : _cardArea(theme)),
-            if (!_finished) _options(),
-            const SizedBox(height: 8),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact =
+                constraints.maxHeight < 620 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18;
+            return Column(
+              children: [
+                _header(theme, compact: compact),
+                Expanded(
+                  child: _finished
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: _finishedView(theme),
+                        )
+                      : _cardArea(theme, compact: compact),
+                ),
+                if (!_finished) _options(compact: compact),
+                SizedBox(height: compact ? 4 : 8),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _header(ThemeData theme) {
+  Widget _header(ThemeData theme, {required bool compact}) {
+    final style = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, compact ? 4 : 10, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('反思',
-                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
-              const SizedBox(width: 10),
-              TagChip('错题本 ${_state.wrongCount}', color: kWarn),
-              const Spacer(),
+              Text(
+                '反思',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '错题本 ${_state.wrongCount}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style?.copyWith(color: kWarn),
+                ),
+              ),
               if (!_finished)
-                Text('${_index + 1} / ${_queue.length}',
-                    style: theme.textTheme.labelMedium
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text('${_index + 1} / ${_queue.length}', style: style),
             ],
           ),
-          const SizedBox(height: 10),
-          Text('认出来就移出错题本，认不出就留着',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '认出来就移出错题本，认不出就留着',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          SizedBox(height: compact ? 5 : 9),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
-              value: _queue.isEmpty ? 0 : (_index + (_finished ? 1 : 0)) / _queue.length,
-              minHeight: 6,
+              value: _queue.isEmpty
+                  ? 0
+                  : (_index + (_finished ? 1 : 0)) / _queue.length,
+              minHeight: 4,
               backgroundColor: kWarn.withValues(alpha: 0.14),
               valueColor: const AlwaysStoppedAnimation(kWarn),
             ),
@@ -137,20 +173,30 @@ class ReflectScreenState extends State<ReflectScreen> {
     );
   }
 
-  Widget _cardArea(ThemeData theme) {
+  Widget _cardArea(ThemeData theme, {required bool compact}) {
     final item = _queue[_index];
-    return GestureDetector(
-      onTap: _reveal,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: Center(
-          child: CardSwitch(
-            child: FlipWordCard(
-              key: ValueKey('r-${item.word.id}-$_index'),
-              word: item.word,
-              revealed: _revealed,
-              isReview: true,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: constraints.maxWidth < 360 ? 12 : 20,
+          vertical: compact ? 6 : 12,
+        ),
+        child: GestureDetector(
+          onTap: _reveal,
+          behavior: HitTestBehavior.opaque,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: CardSwitch(
+                child: FlipWordCard(
+                  key: ValueKey('r-${item.word.id}-$_index'),
+                  word: item.word,
+                  revealed: _revealed,
+                  isReview: true,
+                  compact: compact,
+                  textScale: MediaQuery.textScalerOf(context).scale(1),
+                ),
+              ),
             ),
           ),
         ),
@@ -158,53 +204,55 @@ class ReflectScreenState extends State<ReflectScreen> {
     );
   }
 
-  Widget _options() {
+  Widget _options({required bool compact}) {
     if (!_revealed) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-        child: OutlinedButton.icon(
-          onPressed: _reveal,
-          icon: const Icon(Icons.visibility_outlined),
-          label: const Text('点击卡片 / 显示释义'),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+        child: SizedBox(
+          width: double.infinity,
+          child: GlassAction(
+            onPressed: _reveal,
+            child: const Text('点击卡片 / 显示释义'),
+          ),
         ),
       );
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: SizedBox(
-              height: 54,
-              child: FilledButton(
-                onPressed: () => _answer(Rating.unknown),
-                style: FilledButton.styleFrom(
-                  backgroundColor: kBad.withValues(alpha: 0.14),
-                  foregroundColor: kBad,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, compact ? 2 : 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final gap = constraints.maxWidth < 320 ? 6.0 : 10.0;
+          final width = (constraints.maxWidth - gap) / 2;
+          return Row(
+            children: [
+              SizedBox(
+                width: width,
+                child: GlassAction(
+                  color: kBad,
+                  onPressed: () => _answer(Rating.unknown),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  child: const Text('不认识'),
                 ),
-                child: const Text('不认识', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: SizedBox(
-              height: 54,
-              child: FilledButton(
-                onPressed: () => _answer(Rating.know),
-                style: FilledButton.styleFrom(
-                  backgroundColor: kGood.withValues(alpha: 0.14),
-                  foregroundColor: kGood,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              SizedBox(width: gap),
+              SizedBox(
+                width: width,
+                child: GlassAction(
+                  color: kGood,
+                  onPressed: () => _answer(Rating.know),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  child: const Text('认识'),
                 ),
-                child: const Text('认识', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -213,7 +261,7 @@ class ReflectScreenState extends State<ReflectScreen> {
     final empty = _queue.isEmpty;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -221,22 +269,34 @@ class ReflectScreenState extends State<ReflectScreen> {
               width: 88,
               height: 88,
               decoration: BoxDecoration(
-                color: (empty ? theme.colorScheme.primary : kGood).withValues(alpha: 0.14),
+                color: (empty ? theme.colorScheme.primary : kGood).withValues(
+                  alpha: 0.14,
+                ),
                 shape: BoxShape.circle,
               ),
-              child: Icon(empty ? Icons.inbox_outlined : Icons.cleaning_services_rounded,
-                  size: 42,
-                  color: empty ? theme.colorScheme.primary : kGood),
+              child: Icon(
+                empty ? Icons.inbox_outlined : Icons.cleaning_services_rounded,
+                size: 42,
+                color: empty ? theme.colorScheme.primary : kGood,
+              ),
             ),
             const SizedBox(height: 20),
-            Text(empty ? '错题本是空的' : '这一轮反思完成',
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+            Text(
+              empty ? '错题本是空的' : '这一轮反思完成',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: theme.colorScheme.primary,
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
-              empty ? '先去「知新」学几个词，选「不认识」就会进这里' : '移出错题本 $_removed 个 · 作答 $_answered 次',
+              empty
+                  ? '先去「知新」学几个词，选「不认识」就会进这里'
+                  : '移出错题本 $_removed 个 · 作答 $_answered 次',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(

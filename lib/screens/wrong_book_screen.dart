@@ -20,7 +20,7 @@ class WrongBookScreen extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
+              padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
               child: Row(
                 children: [
                   IconButton(
@@ -29,13 +29,17 @@ class WrongBookScreen extends StatelessWidget {
                     tooltip: '返回',
                   ),
                   Expanded(
-                    child: Text('错题本',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      '错题本',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   ListenableBuilder(
                     listenable: state,
-                    builder: (context, _) => TagChip('${state.wrongCount} 词', color: kWarn),
+                    builder: (context, _) =>
+                        TagChip('${state.wrongCount} 词', color: kWarn),
                   ),
                 ],
               ),
@@ -45,9 +49,19 @@ class WrongBookScreen extends StatelessWidget {
                 listenable: state,
                 builder: (context, _) {
                   final words = state.wrongBookWords;
-                  if (words.isEmpty) return _empty(theme);
+                  if (words.isEmpty) {
+                    return _empty(
+                      theme,
+                      compact: MediaQuery.sizeOf(context).width < 370,
+                    );
+                  }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                    padding: EdgeInsets.fromLTRB(
+                      MediaQuery.sizeOf(context).width < 370 ? 14 : 20,
+                      10,
+                      MediaQuery.sizeOf(context).width < 370 ? 14 : 20,
+                      24,
+                    ),
                     itemCount: words.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, i) => _WrongTile(
@@ -73,24 +87,33 @@ class WrongBookScreen extends StatelessWidget {
     );
   }
 
-  Widget _empty(ThemeData theme) {
+  Widget _empty(ThemeData theme, {required bool compact}) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(compact ? 18 : 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.emoji_events_outlined,
-                size: 48, color: theme.colorScheme.primary.withValues(alpha: 0.5)),
+            Icon(
+              Icons.emoji_events_outlined,
+              size: 48,
+              color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            ),
             const SizedBox(height: 14),
-            Text('错题本是空的',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              '错题本是空的',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text('「知新」里选「不认识」，或者在查词页点「加入错题本」，词就会攒到这里',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              '「知新」里选「不认识」，或者在查词页点「加入错题本」，词就会攒到这里',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
@@ -103,7 +126,11 @@ class _WrongTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
-  const _WrongTile({required this.word, required this.onTap, required this.onRemove});
+  const _WrongTile({
+    required this.word,
+    required this.onTap,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -125,14 +152,20 @@ class _WrongTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(word.word,
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(
+                          word.word,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                         if (word.phonetic.isNotEmpty) ...[
                           const SizedBox(width: 8),
-                          Text(formatPhonetic(word.phonetic),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant)),
+                          Text(
+                            formatPhonetic(word.phonetic),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -142,7 +175,9 @@ class _WrongTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant, height: 1.4),
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -177,7 +212,7 @@ class _WrongWordSheet extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
+              padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
               child: Row(
                 children: [
                   IconButton(
@@ -186,9 +221,12 @@ class _WrongWordSheet extends StatelessWidget {
                     tooltip: '返回',
                   ),
                   Expanded(
-                    child: Text('错题本',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      '错题本',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   TagChip(word.levelLabel, color: color),
                 ],
@@ -207,15 +245,21 @@ class _WrongWordSheet extends StatelessWidget {
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Flexible(
-                              child: Text(word.word,
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800)),
+                              child: Text(
+                                word.word,
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                             if (word.phonetic.isNotEmpty) ...[
                               const SizedBox(width: 10),
-                              Text(formatPhonetic(word.phonetic),
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant)),
+                              Text(
+                                formatPhonetic(word.phonetic),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                             ],
                           ],
                         ),
@@ -224,8 +268,12 @@ class _WrongWordSheet extends StatelessWidget {
                           TagChip(word.pos),
                         ],
                         const SizedBox(height: 12),
-                        Text(word.meaning,
-                            style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
+                        Text(
+                          word.meaning,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            height: 1.5,
+                          ),
+                        ),
                       ],
                     ),
                   ),

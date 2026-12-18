@@ -39,7 +39,11 @@ class AssetBankSource implements WordBankSource {
       throw BankFormatException('内置词库 ${meta.name} 没有配置资源路径');
     }
     final raw = await rootBundle.loadString(path);
-    final result = parseWordBank(raw, fallbackId: meta.id, fallbackName: meta.name);
+    final result = parseWordBank(
+      raw,
+      fallbackId: meta.id,
+      fallbackName: meta.name,
+    );
     final filter = meta.tierFilter;
     final words = filter == null
         ? result.bank.words
@@ -72,7 +76,11 @@ class ImportedBankSource implements WordBankSource {
     if (raw == null || raw.isEmpty) {
       throw BankFormatException('词库 ${meta.name} 的文件已经不在了');
     }
-    final result = parseWordBank(raw, fallbackId: meta.id, fallbackName: meta.name);
+    final result = parseWordBank(
+      raw,
+      fallbackId: meta.id,
+      fallbackName: meta.name,
+    );
     return WordBank(meta: meta, words: result.bank.words);
   }
 }

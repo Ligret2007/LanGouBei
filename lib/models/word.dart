@@ -12,8 +12,9 @@ const String kBankExt = 'ext';
 const int kExamYearMin = 2027;
 const int kExamYearMax = 2040;
 
-List<int> get kExamYears =>
-    [for (var y = kExamYearMin; y <= kExamYearMax; y++) y];
+List<int> get kExamYears => [
+  for (var y = kExamYearMin; y <= kExamYearMax; y++) y,
+];
 
 String bankTitle(String bank) => bank == kBankExt ? '高考：我是大神' : '高考：我是菜鸟';
 
@@ -61,24 +62,24 @@ class Word {
 
   /// 导出词库时用；空字段直接省略，导出的文件更小也更好读
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'word': word,
-        if (phonetic.isNotEmpty) 'phonetic': phonetic,
-        if (pos.isNotEmpty) 'pos': pos,
-        if (meaning.isNotEmpty) 'meaning': meaning,
-        'level': level,
-        'tier': tier,
-      };
+    'id': id,
+    'word': word,
+    if (phonetic.isNotEmpty) 'phonetic': phonetic,
+    if (pos.isNotEmpty) 'pos': pos,
+    if (meaning.isNotEmpty) 'meaning': meaning,
+    'level': level,
+    'tier': tier,
+  };
 
   factory Word.fromJson(Map<String, dynamic> j) => Word(
-        id: j['id'] as String,
-        word: j['word'] as String,
-        phonetic: j['phonetic'] as String? ?? '',
-        pos: j['pos'] as String? ?? '',
-        meaning: j['meaning'] as String? ?? '',
-        level: j['level'] as String? ?? 'normal',
-        tier: j['tier'] as String? ?? 'core',
-      );
+    id: j['id'] as String,
+    word: j['word'] as String,
+    phonetic: j['phonetic'] as String? ?? '',
+    pos: j['pos'] as String? ?? '',
+    meaning: j['meaning'] as String? ?? '',
+    level: j['level'] as String? ?? 'normal',
+    tier: j['tier'] as String? ?? 'core',
+  );
 }
 
 /// 三档评价；[Rating.confirm] 是首轮才出现的「确定认识」
@@ -87,11 +88,11 @@ enum Rating { unknown, fuzzy, know, confirm }
 extension RatingX on Rating {
   /// 用于「最近三次」判定的编码：0 不认识 / 1 模糊 / 2 认识
   int get code => switch (this) {
-        Rating.unknown => 0,
-        Rating.fuzzy => 1,
-        Rating.know => 2,
-        Rating.confirm => 2,
-      };
+    Rating.unknown => 0,
+    Rating.fuzzy => 1,
+    Rating.know => 2,
+    Rating.confirm => 2,
+  };
 }
 
 /// 每个单词的学习档案
@@ -135,22 +136,24 @@ class WordProgress {
   }
 
   Map<String, dynamic> toJson() => {
-        'k': knowCount,
-        'f': fuzzyCount,
-        'u': unknownCount,
-        'r': recent,
-        'w': inWrongBook,
-        't': lastSeenMs,
-      };
+    'k': knowCount,
+    'f': fuzzyCount,
+    'u': unknownCount,
+    'r': recent,
+    'w': inWrongBook,
+    't': lastSeenMs,
+  };
 
   factory WordProgress.fromJson(Map<String, dynamic> j) => WordProgress(
-        knowCount: (j['k'] as num?)?.toInt() ?? 0,
-        fuzzyCount: (j['f'] as num?)?.toInt() ?? 0,
-        unknownCount: (j['u'] as num?)?.toInt() ?? 0,
-        recent: ((j['r'] as List?) ?? const []).map((e) => (e as num).toInt()).toList(),
-        inWrongBook: j['w'] as bool? ?? false,
-        lastSeenMs: (j['t'] as num?)?.toInt() ?? 0,
-      );
+    knowCount: (j['k'] as num?)?.toInt() ?? 0,
+    fuzzyCount: (j['f'] as num?)?.toInt() ?? 0,
+    unknownCount: (j['u'] as num?)?.toInt() ?? 0,
+    recent: ((j['r'] as List?) ?? const [])
+        .map((e) => (e as num).toInt())
+        .toList(),
+    inWrongBook: j['w'] as bool? ?? false,
+    lastSeenMs: (j['t'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// 一天的选择统计
@@ -165,9 +168,9 @@ class DayStat {
   Map<String, dynamic> toJson() => {'c': choices, 'r': correct};
 
   factory DayStat.fromJson(Map<String, dynamic> j) => DayStat(
-        choices: (j['c'] as num?)?.toInt() ?? 0,
-        correct: (j['r'] as num?)?.toInt() ?? 0,
-      );
+    choices: (j['c'] as num?)?.toInt() ?? 0,
+    correct: (j['r'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// 外观模式：跟随系统 / 浅色 / 深色
@@ -194,19 +197,19 @@ class Settings {
   });
 
   Map<String, dynamic> toJson() => {
-        'onboarded': onboarded,
-        'bank': bank,
-        'examYear': examYear,
-        'themeMode': themeMode.name,
-      };
+    'onboarded': onboarded,
+    'bank': bank,
+    'examYear': examYear,
+    'themeMode': themeMode.name,
+  };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
-        onboarded: j['onboarded'] as bool? ?? false,
-        bank: j['bank'] as String? ?? 'core',
-        examYear: (j['examYear'] as num?)?.toInt(),
-        themeMode: ThemeModeSetting.values.firstWhere(
-          (m) => m.name == j['themeMode'],
-          orElse: () => ThemeModeSetting.system,
-        ),
-      );
+    onboarded: j['onboarded'] as bool? ?? false,
+    bank: j['bank'] as String? ?? 'core',
+    examYear: (j['examYear'] as num?)?.toInt(),
+    themeMode: ThemeModeSetting.values.firstWhere(
+      (m) => m.name == j['themeMode'],
+      orElse: () => ThemeModeSetting.system,
+    ),
+  );
 }

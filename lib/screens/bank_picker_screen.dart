@@ -37,30 +37,46 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 16, 0),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        tooltip: '返回',
-                      ),
-                      Text('词库',
-                          style: theme.textTheme.headlineSmall?.copyWith(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compact =
+                          constraints.maxWidth < 350 ||
+                          MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                      return Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            tooltip: '返回',
+                          ),
+                          Text(
+                            '词库',
+                            style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: theme.colorScheme.primary)),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: () => _importBank(context),
-                        icon: const Icon(Icons.file_open_rounded, size: 18),
-                        label: const Text('导入词库'),
-                      ),
-                    ],
+                              fontSize: 20,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => _importBank(context),
+                            icon: const Icon(Icons.file_open_rounded, size: 18),
+                            label: Text(compact ? '导入' : '导入词库'),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                    padding: EdgeInsets.fromLTRB(
+                      MediaQuery.sizeOf(context).width < 370 ? 16 : 20,
+                      8,
+                      MediaQuery.sizeOf(context).width < 370 ? 16 : 20,
+                      28,
+                    ),
                     children: [
                       for (final bank in state.availableBanks) ...[
                         BankOption(
@@ -71,7 +87,10 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
                           trailing: IconButton(
                             visualDensity: VisualDensity.compact,
                             tooltip: '导出或删除',
-                            icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                            icon: const Icon(
+                              Icons.more_horiz_rounded,
+                              size: 20,
+                            ),
                             onPressed: () => _bankActions(context, bank),
                           ),
                         ),
@@ -82,8 +101,9 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
                         state.importedBanks.isEmpty
                             ? '导入的词库存在 App 里，随时能切回来'
                             : '已导入 ${state.importedBanks.length} 个词库',
-                        style: theme.textTheme.labelSmall
-                            ?.copyWith(color: theme.colorScheme.outline),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
                       ),
                     ],
                   ),
@@ -144,8 +164,10 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     String? raw;
     String? filename;
     if (mode == 'file') {
-      final PickedBankFile? picked =
-          await _busy(context, () => const PlatformBankStorage().pickFile());
+      final PickedBankFile? picked = await _busy(
+        context,
+        () => const PlatformBankStorage().pickFile(),
+      );
       if (picked == null || !context.mounted) return;
       raw = picked.content;
       filename = picked.name;
@@ -156,12 +178,24 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     await _importText(context, raw, filename: filename);
   }
 
-  Future<void> _importText(BuildContext context, String raw, {String? filename}) async {
+  Future<void> _importText(
+    BuildContext context,
+    String raw, {
+    String? filename,
+  }) async {
     try {
-      final result = await _busy(context, () => state.importBank(raw, filename: filename));
+      final result = await _busy(
+        context,
+        () => state.importBank(raw, filename: filename),
+      );
       if (!context.mounted) return;
-      final extra = result.warnings.isEmpty ? '' : '（${result.warnings.join('；')}）';
-      _toast(context, '已导入「${result.bank.name}」，${result.bank.wordCount} 词$extra');
+      final extra = result.warnings.isEmpty
+          ? ''
+          : '（${result.warnings.join('；')}）';
+      _toast(
+        context,
+        '已导入「${result.bank.name}」，${result.bank.wordCount} 词$extra',
+      );
     } on BankFormatException catch (e) {
       if (context.mounted) _toast(context, '导入失败：${e.message}');
     } catch (e) {
@@ -172,6 +206,7 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
   Future<String?> _pasteDialog(BuildContext context) async {
     final text = await showDialog<String>(
       context: context,
+      useSafeArea: true,
       builder: (_) => const _PasteBankDialog(),
     );
     final trimmed = text?.trim();
@@ -192,8 +227,10 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                title: Text(bank.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(
+                  bank.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 subtitle: Text(bank.detail),
               ),
               const Divider(height: 1),
@@ -210,7 +247,10 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
               ),
               if (!bank.builtin)
                 ListTile(
-                  leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    color: scheme.error,
+                  ),
                   title: Text('删除这个词库', style: TextStyle(color: scheme.error)),
                   onTap: () => Navigator.pop(sheet, 'delete'),
                 ),
@@ -235,7 +275,10 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
   Future<void> _exportBankFile(BuildContext context, BankSummary bank) async {
     final json = await _busy(context, () => state.exportBankJson(bank.id));
     if (!context.mounted) return;
-    final r = await ExportService.saveText('langobei-bank-${bank.id}.json', json);
+    final r = await ExportService.saveText(
+      'langobei-bank-${bank.id}.json',
+      json,
+    );
     if (!context.mounted) return;
     _toast(context, r.ok ? '已导出到 ${r.message}' : '导出失败：${r.message}');
   }
@@ -244,7 +287,10 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     final json = await _busy(context, () => state.exportBankJson(bank.id));
     await Clipboard.setData(ClipboardData(text: json));
     if (!context.mounted) return;
-    _toast(context, '已复制「${bank.name}」的 JSON（${(json.length / 1024).toStringAsFixed(0)} KB）');
+    _toast(
+      context,
+      '已复制「${bank.name}」的 JSON（${(json.length / 1024).toStringAsFixed(0)} KB）',
+    );
   }
 
   Future<void> _deleteBank(BuildContext context, BankSummary bank) async {
@@ -296,11 +342,13 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
   void _toast(BuildContext context, String text, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(text),
-        duration: const Duration(seconds: 4),
-        action: action,
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: const Duration(seconds: 4),
+          action: action,
+        ),
+      );
   }
 }
 
@@ -325,41 +373,71 @@ class _PasteBankDialogState extends State<_PasteBankDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('粘贴词库 JSON',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            '粘贴词库 JSON',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 10),
           const Text('有一段 {"words": [...]} 就够，id 和 name 可以省略。'),
           const SizedBox(height: 12),
-          TextField(
-            controller: _controller,
-            minLines: 5,
-            maxLines: 9,
-            decoration: const InputDecoration(
-              hintText: '{"words": [{"word": "apple", "meaning": "苹果"}]}',
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.32,
+            ),
+            child: TextField(
+              controller: _controller,
+              minLines: 3,
+              maxLines: 7,
+              keyboardType: TextInputType.multiline,
+              decoration: const InputDecoration(
+                hintText: '{"words": [{"word": "apple", "meaning": "苹果"}]}',
+              ),
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context, _controller.text),
-                  child: const Text('导入'),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                constraints.maxWidth < 300 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.5
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('取消'),
+                      ),
+                      FilledButton(
+                        onPressed: () =>
+                            Navigator.pop(context, _controller.text),
+                        child: const Text('导入'),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('取消'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () =>
+                              Navigator.pop(context, _controller.text),
+                          child: const Text('导入'),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -381,12 +459,19 @@ class _PasteBankDialogState extends State<_PasteBankDialog> {
           filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: (theme.brightness == Brightness.dark
-                      ? theme.colorScheme.surface
-                      : Colors.white)
-                  .withValues(alpha: theme.brightness == Brightness.dark ? 0.62 : 0.82),
+              color:
+                  (theme.brightness == Brightness.dark
+                          ? theme.colorScheme.surface
+                          : Colors.white)
+                      .withValues(
+                        alpha: theme.brightness == Brightness.dark
+                            ? 0.62
+                            : 0.82,
+                      ),
               border: Border.all(
-                color: Colors.white.withValues(alpha: theme.brightness == Brightness.dark ? 0.10 : 0.6),
+                color: Colors.white.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.10 : 0.6,
+                ),
                 width: 0.5,
               ),
             ),

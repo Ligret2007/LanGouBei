@@ -22,15 +22,20 @@ class YearWheel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final years = kExamYears;
+    final textSize = MediaQuery.textScalerOf(context)
+        .scale(theme.textTheme.headlineSmall?.fontSize ?? 24);
+    final extent = (textSize * 1.25 + 12).clamp(itemExtent, 108.0).toDouble();
+    final compact =
+        MediaQuery.sizeOf(context).height < 650 || extent > itemExtent;
 
     return SizedBox(
-      height: itemExtent * 4,
+      height: extent * (compact ? 3 : 4),
       child: Stack(
         children: [
           // 中间那条高亮带
           Center(
             child: Container(
-              height: itemExtent,
+              height: extent,
               decoration: BoxDecoration(
                 color: theme.colorScheme.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(14),
@@ -39,7 +44,7 @@ class YearWheel extends StatelessWidget {
           ),
           ListWheelScrollView.useDelegate(
             controller: controller,
-            itemExtent: itemExtent,
+            itemExtent: extent,
             diameterRatio: 1.7,
             perspective: 0.002,
             physics: const FixedExtentScrollPhysics(),
@@ -51,15 +56,29 @@ class YearWheel extends StatelessWidget {
                 return Center(
                   child: Text(
                     '${years[i]} 年',
-                    style: (selected
-                            ? theme.textTheme.headlineSmall
-                            : theme.textTheme.titleLarge)
-                        ?.copyWith(
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                      color: selected
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        (selected
+                                ? theme.textTheme.headlineSmall
+                                : theme.textTheme.titleLarge)
+                            ?.copyWith(
+                              fontSize:
+                                  (selected
+                                          ? textSize
+                                          : theme
+                                                    .textTheme
+                                                    .titleLarge
+                                                    ?.fontSize ??
+                                                20)
+                                      .clamp(18.0, extent - 8),
+                              fontWeight: selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: selected
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
                   ),
                 );
               },

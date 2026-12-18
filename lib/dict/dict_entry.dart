@@ -34,17 +34,17 @@ class DictEntry {
   });
 
   factory DictEntry.fromJson(Map<String, dynamic> j) => DictEntry(
-        word: j['w'] as String? ?? '',
-        translation: j['t'] as String? ?? '',
-        phonetic: j['p'] as String? ?? '',
-        pos: j['o'] as String? ?? '',
-        exchange: j['e'] as String? ?? '',
-        oxford: (j['x'] as num?)?.toInt() == 1,
-        collins: (j['c'] as num?)?.toInt() ?? 0,
-        frq: (j['f'] as num?)?.toInt() ?? 0,
-        bnc: (j['b'] as num?)?.toInt() ?? 0,
-        tags: ((j['g'] as List?) ?? const []).map((e) => e as String).toList(),
-      );
+    word: j['w'] as String? ?? '',
+    translation: j['t'] as String? ?? '',
+    phonetic: j['p'] as String? ?? '',
+    pos: j['o'] as String? ?? '',
+    exchange: j['e'] as String? ?? '',
+    oxford: (j['x'] as num?)?.toInt() == 1,
+    collins: (j['c'] as num?)?.toInt() ?? 0,
+    frq: (j['f'] as num?)?.toInt() ?? 0,
+    bnc: (j['b'] as num?)?.toInt() ?? 0,
+    tags: ((j['g'] as List?) ?? const []).map((e) => e as String).toList(),
+  );
 
   /// 词频名次：两个语料库取靠前的那个，没有就排到最后
   int get rank {
@@ -112,14 +112,14 @@ class DictEntry {
 
   /// 转成词库里的 Word，加入错题本 / 学习时用
   Word toWord() => Word(
-        id: dictWordId(word),
-        word: word,
-        phonetic: phonetic,
-        pos: pos,
-        meaning: translation,
-        level: level,
-        tier: 'core',
-      );
+    id: dictWordId(word),
+    word: word,
+    phonetic: phonetic,
+    pos: pos,
+    meaning: translation,
+    level: level,
+    tier: 'core',
+  );
 }
 
 /// 词条 id：和词库里算出来的 id 一致，这样同一个词跨词库、跨查词都是同一条记录

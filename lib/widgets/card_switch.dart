@@ -19,6 +19,7 @@ class CardSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     return AnimatedSwitcher(
       duration: Motion.content,
       switchInCurve: Motion.enter,

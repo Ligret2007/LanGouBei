@@ -4,15 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:langobei/bank/word_bank.dart';
 import 'package:langobei/models/word.dart';
 
-Word word(String id, String text, {String level = 'easy', String meaning = '释义'}) => Word(
-      id: id,
-      word: text,
-      phonetic: '/x/',
-      pos: 'n.',
-      meaning: meaning,
-      level: level,
-      tier: 'core',
-    );
+Word word(
+  String id,
+  String text, {
+  String level = 'easy',
+  String meaning = '释义',
+}) => Word(
+  id: id,
+  word: text,
+  phonetic: '/x/',
+  pos: 'n.',
+  meaning: meaning,
+  level: level,
+  tier: 'core',
+);
 
 void main() {
   group('词库格式', () {
@@ -58,7 +63,11 @@ void main() {
           {'word': 'benefit', 'meaning': '好处'},
         ],
       });
-      final result = parseWordBank(raw, fallbackId: 'pasted', fallbackName: '粘贴进来的');
+      final result = parseWordBank(
+        raw,
+        fallbackId: 'pasted',
+        fallbackName: '粘贴进来的',
+      );
       expect(result.bank.id, 'pasted');
       expect(result.bank.name, '粘贴进来的');
       expect(result.bank.wordCount, 2);
@@ -113,7 +122,10 @@ void main() {
 
     test('没有 words 字段时报错', () {
       expect(
-        () => parseWordBank(jsonEncode({'id': 'x', 'words': []}), fallbackId: 'x'),
+        () => parseWordBank(
+          jsonEncode({'id': 'x', 'words': []}),
+          fallbackId: 'x',
+        ),
         throwsA(isA<BankFormatException>()),
       );
     });

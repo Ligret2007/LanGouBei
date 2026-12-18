@@ -8,11 +8,15 @@ import 'screens/onboarding_screen.dart';
 import 'screens/shell.dart';
 import 'screens/splash_screen.dart';
 import 'theme.dart';
+import 'widgets/glass.dart';
+import 'motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 只做竖屏：转屏会让背单词的视线流被打断，也不存在横屏布局
-  await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+  await SystemChrome.setPreferredOrientations(const [
+    DeviceOrientation.portraitUp,
+  ]);
   final state = AppState();
   await state.load();
   runApp(LangoBeiApp(state: state));
@@ -39,21 +43,23 @@ class LangoBeiApp extends StatelessWidget {
             ThemeModeSetting.light => ThemeMode.light,
             ThemeModeSetting.dark => ThemeMode.dark,
           },
+          themeAnimationCurve: Motion.standard,
+          themeAnimationDuration: Motion.fade,
           home: RootGate(state: state),
           builder: (context, child) {
-            final content = child ?? const SizedBox.shrink();
+            final content = Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
             // 字号吸附到整设备像素；内容区收在竖屏宽度内（平板横放也不会变成横屏布局）
             return CrispPixels(
               child: ColoredBox(
                 color: Theme.of(context).scaffoldBackgroundColor,
-                child: GridBackground(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
-                      child: content,
-                    ),
-                  ),
-                ),
+                child: kLiquidGlass && !MediaQuery.highContrastOf(context)
+                    ? GridBackground(child: content)
+                    : content,
               ),
             );
           },

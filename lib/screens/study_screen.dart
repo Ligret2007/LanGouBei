@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:native_liquid_glass/native_liquid_glass.dart';
 
 import '../app_state.dart';
 import '../models/word.dart';
@@ -109,79 +108,109 @@ class _StudyScreenState extends State<StudyScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: Column(
-          children: [
-            _header(theme),
-            Expanded(child: _finished ? _finishedView(theme) : _cardArea(theme)),
-            if (!_finished) _options(theme),
-            const SizedBox(height: 8),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact =
+                constraints.maxHeight < 620 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18;
+            return Column(
+              children: [
+                _header(theme, compact: compact),
+                Expanded(
+                  child: _finished
+                      ? SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: _finishedView(theme),
+                        )
+                      : _cardArea(theme, compact: compact),
+                ),
+                if (!_finished) _options(theme, compact: compact),
+                SizedBox(height: compact ? 4 : 8),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
   void _openSearch() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => SearchScreen(state: _state)),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => SearchScreen(state: _state)));
   }
 
   void _openWrongBook() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => WrongBookScreen(state: _state)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => WrongBookScreen(state: _state)));
   }
 
-  Widget _header(ThemeData theme) {
+  Widget _header(ThemeData theme, {required bool compact}) {
     final stat = _state.todayStat;
+    final bankName = _state.activeBank?.name ?? bankTitle(_state.settings.bank);
+    final titleStyle = theme.textTheme.headlineSmall?.copyWith(
+      fontWeight: FontWeight.w800,
+      color: theme.colorScheme.primary,
+    );
+    final statsStyle = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, compact ? 4 : 10, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('知新',
-                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
-              const SizedBox(width: 10),
-              TagChip(_state.settings.bank == 'ext' ? '高分词库' : '保底词库'),
+              Text('知新', style: titleStyle),
               const Spacer(),
-              Text('今日 ${stat.choices} 次',
-                  style: theme.textTheme.labelMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              const SizedBox(width: 6),
               _GlassSearchButton(onTap: _openSearch),
             ],
           ),
-          // 错题本 / 已掌握 / 第 N 张 合成一行，节省纵向空间给卡片
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              InkWell(
-                onTap: _openWrongBook,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: _MiniStat(label: '错题本', value: '${_state.wrongCount}'),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  bankName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              _MiniStat(label: '已掌握', value: '${_state.masteredCount}'),
-              const Spacer(),
-              if (!_finished)
-                Text('第 ${_answered + 1} 张',
-                    style: theme.textTheme.labelMedium
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ],
+                Text('今日 ${stat.choices} 次', style: statsStyle),
+                InkWell(
+                  onTap: _openWrongBook,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: _MiniStat(
+                      label: '错题本',
+                      value: '${_state.wrongCount}',
+                    ),
+                  ),
+                ),
+                _MiniStat(label: '已掌握', value: '${_state.masteredCount}'),
+                if (!_finished) Text('第 ${_answered + 1} 张', style: statsStyle),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
+
+          SizedBox(height: compact ? 5 : 9),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: _base.isEmpty ? 0 : (_baseIndex / _base.length).clamp(0.0, 1.0),
+              value: _base.isEmpty
+                  ? 0
+                  : (_baseIndex / _base.length).clamp(0.0, 1.0),
               minHeight: 3,
-              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.10),
+              backgroundColor: theme.colorScheme.primary.withValues(
+                alpha: 0.10,
+              ),
             ),
           ),
         ],
@@ -189,34 +218,48 @@ class _StudyScreenState extends State<StudyScreen> {
     );
   }
 
-  Widget _cardArea(ThemeData theme) {
+  Widget _cardArea(ThemeData theme, {required bool compact}) {
     final item = _current!;
-    return GestureDetector(
-      onTap: _reveal,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: Center(
-          child: CardSwitch(
-            child: FlipWordCard(
-              key: ValueKey('${item.word.id}-$_answered'),
-              word: item.word,
-              revealed: _revealed,
-              isReview: item.fromWrongBook,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final horizontal = constraints.maxWidth < 360 ? 12.0 : 20.0;
+        return SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontal,
+            vertical: compact ? 6 : 12,
+          ),
+          child: GestureDetector(
+            onTap: _reveal,
+            behavior: HitTestBehavior.opaque,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 620),
+                child: CardSwitch(
+                  child: FlipWordCard(
+                    key: ValueKey('${item.word.id}-$_answered'),
+                    word: item.word,
+                    revealed: _revealed,
+                    isReview: item.fromWrongBook,
+                    compact: compact,
+                    textScale: scale,
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _options(ThemeData theme) {
+  Widget _options(ThemeData theme, {required bool compact}) {
     final item = _current!;
     final isFresh = _state.progress[item.word.id] == null;
     final inBook = _state.isInWrongBook(item.word.id);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 20, 4),
+      padding: EdgeInsets.fromLTRB(8, 0, 12, compact ? 2 : 6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -232,8 +275,10 @@ class _StudyScreenState extends State<StudyScreen> {
                 }
                 if (mounted) setState(() {});
               },
-              icon: Icon(inBook ? Icons.bookmark_added : Icons.bookmark_add_outlined,
-                  size: 18),
+              icon: Icon(
+                inBook ? Icons.bookmark_added : Icons.bookmark_add_outlined,
+                size: 18,
+              ),
               label: Text(inBook ? '已在错题本（点一下移出）' : '加入错题本'),
               style: TextButton.styleFrom(
                 foregroundColor: inBook ? kWarn : theme.colorScheme.primary,
@@ -242,72 +287,55 @@ class _StudyScreenState extends State<StudyScreen> {
             ),
           ),
           if (!_revealed)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: SizedBox(
-                height: 46,
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _reveal,
-                  icon: const Icon(Icons.visibility_outlined),
-                  label: const Text('点击卡片 / 显示释义'),
-                ),
+            SizedBox(
+              width: double.infinity,
+              child: GlassAction(
+                onPressed: _reveal,
+                child: const Text('点击卡片 / 显示释义'),
               ),
             )
           else ...[
             if (isFresh) ...[
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: SizedBox(
-                  height: 46,
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _answer(Rating.confirm),
-                    icon: const Icon(Icons.verified_outlined, size: 18),
-                    label: const Text('确定认识（直接加入已掌握）'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(46),
-                      foregroundColor: theme.colorScheme.primary,
-                    ),
-                  ),
+              SizedBox(
+                width: double.infinity,
+                child: GlassAction(
+                  onPressed: () => _answer(Rating.confirm),
+                  color: theme.colorScheme.primary,
+                  child: const Text('确定认识（直接加入已掌握）'),
                 ),
               ),
               const SizedBox(height: 10),
             ],
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // 三个按钮严格等宽：把可用宽度三等分算成固定像素，
-                  // 再传给原生玻璃按钮，玻璃胶囊就不会按文字长短各自缩放了。
-                  final gap = 10.0;
-                  final w = ((constraints.maxWidth - gap * 2) / 3).floorToDouble();
-                  return Row(
-                    children: [
-                      _RateButton(
-                        label: '不认识',
-                        color: kBad,
-                        width: w,
-                        onTap: () => _answer(Rating.unknown),
-                      ),
-                      SizedBox(width: gap),
-                      _RateButton(
-                        label: '模糊',
-                        color: kWarn,
-                        width: w,
-                        onTap: () => _answer(Rating.fuzzy),
-                      ),
-                      SizedBox(width: gap),
-                      _RateButton(
-                        label: '认识',
-                        color: kGood,
-                        width: w,
-                        onTap: () => _answer(Rating.know),
-                      ),
-                    ],
-                  );
-                },
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final gap = constraints.maxWidth < 320 ? 6.0 : 10.0;
+                final w = ((constraints.maxWidth - gap * 2) / 3)
+                    .floorToDouble();
+                return Row(
+                  children: [
+                    _RateButton(
+                      label: '不认识',
+                      color: kBad,
+                      width: w,
+                      onTap: () => _answer(Rating.unknown),
+                    ),
+                    SizedBox(width: gap),
+                    _RateButton(
+                      label: '模糊',
+                      color: kWarn,
+                      width: w,
+                      onTap: () => _answer(Rating.fuzzy),
+                    ),
+                    SizedBox(width: gap),
+                    _RateButton(
+                      label: '认识',
+                      color: kGood,
+                      width: w,
+                      onTap: () => _answer(Rating.know),
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ],
@@ -319,7 +347,7 @@ class _StudyScreenState extends State<StudyScreen> {
     final empty = _base.isEmpty;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -330,17 +358,26 @@ class _StudyScreenState extends State<StudyScreen> {
                 color: (empty ? kWarn : kGood).withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
-              child: Icon(empty ? Icons.emoji_events_outlined : Icons.check_rounded,
-                  size: 44, color: empty ? kWarn : kGood),
+              child: Icon(
+                empty ? Icons.emoji_events_outlined : Icons.check_rounded,
+                size: 44,
+                color: empty ? kWarn : kGood,
+              ),
             ),
             const SizedBox(height: 20),
-            Text(empty ? '这一轮没有待学的词' : '这一组学完了',
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+            Text(
+              empty ? '这一轮没有待学的词' : '这一组学完了',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: theme.colorScheme.primary,
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
               empty ? '待复习的词都在错题本里，去「反思」清一清' : '本轮做了 $_answered 次选择',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
@@ -355,7 +392,7 @@ class _StudyScreenState extends State<StudyScreen> {
   }
 }
 
-/// 右上角查词按钮：iOS 26+ 原生玻璃图标按钮，其它平台是普通圆形 Material 按钮。
+/// 跨平台 Flutter 玻璃搜索按钮，无嵌入式原生视图。
 class _GlassSearchButton extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -364,34 +401,18 @@ class _GlassSearchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (kNativeGlassAvailable) {
-      // 用 LiquidGlassContainer + Flutter 图标，而不是 LiquidGlassButton.icon：
-      // 后者在 iOS 27 模拟器上玻璃出来了但 SF Symbol 不显示（空白圆）。
-      return Semantics(
-        button: true,
-        label: '查词',
-        child: LiquidGlassContainer(
-          width: 44,
-          height: 44,
-          onTap: onTap,
-          config: const LiquidGlassConfig(
-            effect: LiquidGlassEffect.regular,
-            shape: LiquidGlassEffectShape.circle,
-            tint: null,
-            interactive: true,
-          ),
-          child: Center(
-            child: Icon(Icons.search_rounded,
-                size: 20, color: theme.colorScheme.primary),
-          ),
+    return Semantics(
+      label: '查词',
+      child: GlassAction(
+        onPressed: onTap,
+        minHeight: 44,
+        padding: const EdgeInsets.all(10),
+        child: Icon(
+          Icons.search_rounded,
+          size: 20,
+          color: theme.colorScheme.primary,
         ),
-      );
-    }
-    return IconButton(
-      onPressed: onTap,
-      icon: const Icon(Icons.search_rounded, size: 22),
-      visualDensity: VisualDensity.compact,
-      tooltip: '查词',
+      ),
     );
   }
 }
@@ -407,7 +428,9 @@ class _MiniStat extends StatelessWidget {
     final theme = Theme.of(context);
     return RichText(
       text: TextSpan(
-        style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
         children: [
           TextSpan(text: '$label '),
           TextSpan(
@@ -438,39 +461,19 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // iOS 26+ 用原生 UIKit 玻璃按钮：语义色（红=不认识 / 黄=模糊 / 绿=认识）由
-    // 前景文字 + 极淡 tint 表达，玻璃本身保持通透；其余平台保留普通 Material 按钮。
-    if (kNativeGlassAvailable) {
-      return SizedBox(
-        height: 52,
-        width: width,
-        child: LiquidGlassButton(
-          label: label,
-          onPressed: onTap,
-          width: width,
-          height: 52,
-          tint: color.withValues(alpha: 0.35),
-          foregroundColor: color,
-          labelColor: color,
-          labelTextStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-          maxLines: 1,
-          style: LiquidGlassButtonStyle.glass,
-          glassEffectUnionId: 'langobei-rating',
-        ),
-      );
-    }
     return SizedBox(
-      height: 52,
       width: width,
-      child: FilledButton(
+      child: GlassAction(
+        color: color,
         onPressed: onTap,
-        style: FilledButton.styleFrom(
-          backgroundColor: color.withValues(alpha: 0.14),
-          foregroundColor: color,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        child: Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     );
   }

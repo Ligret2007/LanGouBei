@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../models/word.dart';
-import '../widgets/year_wheel.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../widgets/glass.dart';
+import '../widgets/year_wheel.dart';
 
 /// 首次启动的四页引导
 class OnboardingScreen extends StatefulWidget {
@@ -29,12 +30,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const int _pages = 4;
 
-  bool get _canNext => switch (_page) {
-        0 => true,
-        1 => true,
-        2 => true,
-        _ => true,
-      };
+  bool _advancing = false;
+
+  String get _selectedTitle {
+    for (final bank in kOtherBanks) {
+      if (bank.id == _bank) return bank.title;
+    }
+    return bankTitle(_bank);
+  }
 
   @override
   void dispose() {
@@ -43,11 +46,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _next() {
-    if (_page < _pages - 1) {
-      _controller.nextPage(duration: Motion.page, curve: Motion.standard);
-    } else {
+  Future<void> _next() async {
+    if (_advancing) return;
+    if (_page == _pages - 1) {
       widget.state.completeOnboarding(bank: _bank, examYear: _examYear);
+      return;
+    }
+    final duration = Motion.duration(context, Motion.page);
+    if (duration == Duration.zero) {
+      _controller.jumpToPage(_page + 1);
+      return;
+    }
+    _advancing = true;
+    try {
+      await _controller.nextPage(duration: duration, curve: Motion.standard);
+    } finally {
+      _advancing = false;
     }
   }
 
@@ -61,14 +75,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Row(
-                children: [
-                  Text('LangoBei',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
-                  const Spacer(),
-                ],
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Semantics(
+                label: '第 ${_page + 1} 步，共 $_pages 步',
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(_pages, (i) {
+                    final active = i == _page;
+                    return AnimatedContainer(
+                      duration: Motion.duration(context, Motion.fade),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: active ? 22 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: active
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurface.withValues(
+                                alpha: .18,
+                              ),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    );
+                  }),
+                ),
               ),
             ),
             Expanded(
@@ -85,33 +114,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(_pages, (i) {
-                      final active = i == _page;
-                      return AnimatedContainer(
-                        duration: Motion.fade,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: active ? 22 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      );
-                    }),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: GlassAction(
+                  onPressed: _next,
+                  color: theme.colorScheme.primary,
+                  child: Text(
+                    _page == _pages - 1 ? '开始背单词' : '下一步',
+                    textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 18),
-                  FilledButton(
-                    onPressed: _canNext ? _next : null,
-                    child: Text(_page == _pages - 1 ? '开始背单词' : '下一步'),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -120,10 +133,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  // 内容在常规高度居中；大字号或短屏时可以滚动，底部操作固定可见。
+  Widget _centeredPage({required Widget child}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          primary: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Align(
+              alignment: Alignment.center,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   // ---------------- 第 1 页：介绍 ----------------
   Widget _introPage(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+    return _centeredPage(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -135,28 +171,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               color: theme.colorScheme.primary,
               borderRadius: BorderRadius.circular(22),
             ),
-            child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 40),
+            child: const Icon(
+              Icons.auto_stories_rounded,
+              color: Colors.white,
+              size: 40,
+            ),
           ),
           const SizedBox(height: 28),
-          Text('LangoBei',
-              style: theme.textTheme.displaySmall
-                  ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -1, color: theme.colorScheme.primary)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'LangoBei',
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
           Text(
             '源于世界上最负责的英语老师\n催促我背单词',
-            style: theme.textTheme.titleLarge?.copyWith(height: 1.5, fontWeight: FontWeight.w600),
+            style: theme.textTheme.titleLarge?.copyWith(
+              height: 1.5,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 18),
-          Text('开源地址：github.com/Ligret2007/LanGouBei',
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          const Spacer(),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text('——高三生 Ligret',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            '开源地址：github.com/Ligret2007/LanGouBei',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 24),
+          Text(
+            '——高三生 Ligret',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -166,26 +220,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _bankPage(ThemeData theme) {
     final scheme = theme.colorScheme;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+      primary: false,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('选一个词库',
-              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: scheme.primary)),
+          Text(
+            '选一个词库',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: scheme.primary,
+            ),
+          ),
           const SizedBox(height: 6),
-          Text('之后可以在「更多」里随时切换，已经背过的词不会丢',
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          Text(
+            '之后可以在「更多」里随时切换，已经背过的词不会丢',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 18),
 
           // 全部词库：高考两套之外，四级/六级/雅思也已经做进词库包里
-          Text('高考词库',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            '高考词库',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 10),
           for (final bank in const [kBankCore, kBankExt]) ...[
             _OnboardingBankCard(
               title: bankTitle(bank),
               subtitle: bankSubtitle(bank),
-              icon: bank == kBankCore ? Icons.flag_rounded : Icons.rocket_launch_rounded,
+              icon: bank == kBankCore
+                  ? Icons.flag_rounded
+                  : Icons.rocket_launch_rounded,
               selected: _bank == bank,
               onTap: () => setState(() => _bank = bank),
             ),
@@ -193,8 +263,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ],
 
           const SizedBox(height: 8),
-          Text('其他词库',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            '其他词库',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 10),
           for (final bank in kOtherBanks) ...[
             _OnboardingBankCard(
@@ -219,20 +293,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // ---------------- 第 3 页：高考年份（滚动选择） ----------------
   Widget _examPage(ThemeData theme) {
     final today = DateTime.now();
-    final days = DateTime(_examYear, 6, 7)
-        .difference(DateTime(today.year, today.month, today.day))
-        .inDays;
+    final days = DateTime(
+      _examYear,
+      6,
+      7,
+    ).difference(DateTime(today.year, today.month, today.day)).inDays;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
+    return _centeredPage(
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('哪一年参加高考？',
-              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+          Text(
+            '哪一年参加高考？',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: theme.colorScheme.primary,
+            ),
+          ),
           const SizedBox(height: 6),
-          Text('上下滚动选年份，加载页会按它显示倒计时',
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            '上下滚动选年份，加载页会按它显示倒计时',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 18),
           YearWheel(
             controller: _yearController,
@@ -248,11 +333,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             child: Row(
               children: [
-                Icon(Icons.event_rounded, size: 18, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.event_rounded,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: 8),
-                Text(
-                  '距离 $_examYear 年高考还有 ${days < 0 ? 0 : days} 天',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
+                Expanded(
+                  child: Text(
+                    '距离 $_examYear 年高考还有 ${days < 0 ? 0 : days} 天',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -264,8 +357,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   // ---------------- 第 4 页：就绪 ----------------
   Widget _readyPage(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+    return _centeredPage(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -276,19 +368,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               color: kGood.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.rocket_launch_rounded, color: kGood, size: 48),
+            child: const Icon(
+              Icons.rocket_launch_rounded,
+              color: kGood,
+              size: 48,
+            ),
           ),
           const SizedBox(height: 26),
-          Text('一切准备就绪',
-              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+          Text(
+            '一切准备就绪',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: theme.colorScheme.primary,
+            ),
+          ),
           const SizedBox(height: 8),
-          Text('祝你好运',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            '祝你好运',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 26),
           Text(
-            '$_examYear 年高考 · ${bankTitle(_bank)}',
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
+            '$_examYear 年高考 · $_selectedTitle',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -316,50 +425,62 @@ class _OnboardingBankCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final compact =
+        MediaQuery.textScalerOf(context).scale(16) > 22 ||
+        MediaQuery.sizeOf(context).width < 350;
     return Semantics(
       button: true,
       selected: selected,
-      label: title,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: AnimatedContainer(
-          duration: Motion.fade,
+          duration: Motion.duration(context, Motion.fade),
           curve: Motion.standard,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: selected
-                ? scheme.primary.withValues(alpha: 0.10)
-                : scheme.surface,
+            color: scheme.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected ? scheme.primary : scheme.outlineVariant.withValues(alpha: 0.7),
-              width: selected ? 2 : 1,
+              color: selected
+                  ? scheme.primary
+                  : scheme.outlineVariant.withValues(alpha: 0.7),
+              width: 1.5,
             ),
           ),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: selected ? 0.16 : 0.08),
-                  borderRadius: BorderRadius.circular(12),
+              if (!compact) ...[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(
+                      alpha: selected ? 0.16 : 0.08,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 22, color: scheme.primary),
                 ),
-                child: Icon(icon, size: 22, color: scheme.primary),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(subtitle,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -88,7 +88,10 @@ class ExportService {
   }
 
   /// 写进系统「下载」目录，返回可读位置
-  static Future<ExportResult> exportToFile(AppState state, {DateTime? now}) async {
+  static Future<ExportResult> exportToFile(
+    AppState state, {
+    DateTime? now,
+  }) async {
     final name = fileName(now);
     final content = json(state, now: now);
     try {

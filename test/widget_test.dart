@@ -55,9 +55,15 @@ void main() {
     });
 
     test('json 往返', () {
-      final p = WordProgress(knowCount: 2, fuzzyCount: 1, unknownCount: 3, inWrongBook: true)
-        ..push(2)
-        ..push(0);
+      final p =
+          WordProgress(
+              knowCount: 2,
+              fuzzyCount: 1,
+              unknownCount: 3,
+              inWrongBook: true,
+            )
+            ..push(2)
+            ..push(0);
       final back = WordProgress.fromJson(p.toJson());
       expect(back.knowCount, 2);
       expect(back.unknownCount, 3);
@@ -89,7 +95,10 @@ void main() {
     test('默认跟随系统，主色固定为默认蓝', () {
       final s = Settings();
       expect(s.themeMode, ThemeModeSetting.system);
-      expect(defaultSeedColor, seedColorFrom(kBaseHue, kBaseSaturation, kBaseLightness));
+      expect(
+        defaultSeedColor,
+        seedColorFrom(kBaseHue, kBaseSaturation, kBaseLightness),
+      );
     });
 
     test('外观字段能存能读', () {
@@ -101,7 +110,11 @@ void main() {
     test('老数据没有外观字段也能读，旧的 preset 字段被忽略', () {
       final back = Settings.fromJson({'onboarded': true, 'bank': 'ext'});
       expect(back.themeMode, ThemeModeSetting.system);
-      final old = Settings.fromJson({'themeMode': 'dark', 'preset': 'purple', 'hue': 150.0});
+      final old = Settings.fromJson({
+        'themeMode': 'dark',
+        'preset': 'purple',
+        'hue': 150.0,
+      });
       expect(old.themeMode, ThemeModeSetting.dark);
     });
 
@@ -122,14 +135,14 @@ void main() {
 
   group('词库分级标签', () {
     Word word(String level) => Word(
-          id: 'w-$level',
-          word: 'demo',
-          phonetic: '/x/',
-          pos: 'n.',
-          meaning: '释义',
-          level: level,
-          tier: 'core',
-        );
+      id: 'w-$level',
+      word: 'demo',
+      phonetic: '/x/',
+      pos: 'n.',
+      meaning: '释义',
+      level: level,
+      tier: 'core',
+    );
 
     test('标签直接显示原文 easy / normal / hard / extra', () {
       expect(word('easy').levelLabel, 'easy');
@@ -144,12 +157,16 @@ void main() {
       expect(light.length, kLevels.length);
       expect(dark.length, kLevels.length);
       for (final l in kLevels) {
-        expect(levelColor(l, Brightness.dark), isNot(levelColor(l, Brightness.light)));
+        expect(
+          levelColor(l, Brightness.dark),
+          isNot(levelColor(l, Brightness.light)),
+        );
       }
     });
 
     test('颜色语义：easy 绿、normal 黄、hard 橙、extra 红', () {
-      double hue(String level) => HSVColor.fromColor(levelColor(level, Brightness.light)).hue;
+      double hue(String level) =>
+          HSVColor.fromColor(levelColor(level, Brightness.light)).hue;
       expect(hue('easy'), inInclusiveRange(120, 170), reason: '绿');
       expect(hue('normal'), inInclusiveRange(40, 60), reason: '黄');
       expect(hue('hard'), inInclusiveRange(20, 40), reason: '橙');
@@ -165,21 +182,23 @@ void main() {
 
   group('卡片上的分级标签', () {
     Word word(String level) => Word(
-          id: 'x-$level',
-          word: 'demo',
-          phonetic: '/x/',
-          pos: 'n.',
-          meaning: '释义',
-          level: level,
-          tier: 'core',
-        );
+      id: 'x-$level',
+      word: 'demo',
+      phonetic: '/x/',
+      pos: 'n.',
+      meaning: '释义',
+      level: level,
+      tier: 'core',
+    );
 
     testWidgets('四个分级都显示原文，颜色跟着分级走', (tester) async {
       for (final level in kLevels) {
         await tester.pumpWidget(
           MaterialApp(
             theme: buildTheme(Brightness.light, defaultSeedColor),
-            home: Scaffold(body: FlipWordCard(word: word(level), revealed: false)),
+            home: Scaffold(
+              body: FlipWordCard(word: word(level), revealed: false),
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -193,7 +212,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildTheme(Brightness.dark, defaultSeedColor),
-          home: Scaffold(body: FlipWordCard(word: word('extra'), revealed: false)),
+          home: Scaffold(
+            body: FlipWordCard(word: word('extra'), revealed: false),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -206,7 +227,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildTheme(Brightness.light, defaultSeedColor),
-          home: Scaffold(body: FlipWordCard(word: word('hard'), revealed: true)),
+          home: Scaffold(
+            body: FlipWordCard(word: word('hard'), revealed: true),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -232,7 +255,10 @@ void main() {
 
     test('主色跟着种子的色相走', () {
       for (final entry in seeds.entries) {
-        final primary = buildTheme(Brightness.light, entry.value).colorScheme.primary;
+        final primary = buildTheme(
+          Brightness.light,
+          entry.value,
+        ).colorScheme.primary;
         expect(
           HSVColor.fromColor(primary).hue,
           closeTo(HSVColor.fromColor(entry.value).hue, 16),
@@ -242,7 +268,9 @@ void main() {
     });
 
     test('浅色下白色部分与主色无关', () {
-      final themes = seeds.values.map((s) => buildTheme(Brightness.light, s)).toList();
+      final themes = seeds.values
+          .map((s) => buildTheme(Brightness.light, s))
+          .toList();
       final first = themes.first.colorScheme;
       expect(first.surface, Colors.white);
       expect(themes.map((t) => t.scaffoldBackgroundColor).toSet().length, 1);
@@ -261,11 +289,16 @@ void main() {
     });
 
     test('深色下白色部分同样与主色无关', () {
-      final themes = seeds.values.map((s) => buildTheme(Brightness.dark, s)).toList();
+      final themes = seeds.values
+          .map((s) => buildTheme(Brightness.dark, s))
+          .toList();
       final first = themes.first;
       for (final t in themes.skip(1)) {
         expect(t.colorScheme.surface, first.colorScheme.surface);
-        expect(t.colorScheme.surfaceContainerHighest, first.colorScheme.surfaceContainerHighest);
+        expect(
+          t.colorScheme.surfaceContainerHighest,
+          first.colorScheme.surfaceContainerHighest,
+        );
         expect(t.colorScheme.onSurface, first.colorScheme.onSurface);
         expect(t.scaffoldBackgroundColor, first.scaffoldBackgroundColor);
       }
@@ -274,7 +307,10 @@ void main() {
     testWidgets('知新页标题用的是主题色', (tester) async {
       final theme = buildTheme(Brightness.light, defaultSeedColor);
       await tester.pumpWidget(
-        MaterialApp(theme: theme, home: StudyScreen(state: AppState())),
+        MaterialApp(
+          theme: theme,
+          home: StudyScreen(state: AppState()),
+        ),
       );
       await tester.pumpAndSettle();
       expect(
@@ -326,10 +362,12 @@ void main() {
     });
 
     testWidgets('引导四页必须逐页点下一步', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: OnboardingScreen(state: AppState()),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: OnboardingScreen(state: AppState()),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('跳过'), findsNothing);
@@ -338,10 +376,12 @@ void main() {
 
     testWidgets('第二页是两套高考词库，选大神会带上年份走完引导', (tester) async {
       final state = AppState();
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: OnboardingScreen(state: state),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: OnboardingScreen(state: state),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('下一步'));
@@ -377,10 +417,12 @@ void main() {
 
     testWidgets('年份滚轮能滑到更晚的年份并带进设置', (tester) async {
       final state = AppState();
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: OnboardingScreen(state: state),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: OnboardingScreen(state: state),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('下一步'));
@@ -390,11 +432,16 @@ void main() {
       expect(find.textContaining('距离 2027 年高考'), findsOneWidget);
 
       // 往上滑 = 往后选，一次拖三个刻度
-      await tester.drag(find.byType(ListWheelScrollView), const Offset(0, -168));
+      await tester.drag(
+        find.byType(ListWheelScrollView),
+        const Offset(0, -168),
+      );
       await tester.pumpAndSettle();
 
       final chip = tester.widget<Text>(find.textContaining('年高考还有')).data!;
-      final picked = int.parse(RegExp(r'距离 (\d+) 年高考').firstMatch(chip)!.group(1)!);
+      final picked = int.parse(
+        RegExp(r'距离 (\d+) 年高考').firstMatch(chip)!.group(1)!,
+      );
       expect(picked, greaterThan(2027), reason: '滑动之后不该还停在 2027');
 
       await tester.tap(find.text('下一步'));
@@ -405,45 +452,59 @@ void main() {
     });
 
     testWidgets('滚轮只有 2027-2040，往回滑不会跑出范围', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: OnboardingScreen(state: AppState()),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: OnboardingScreen(state: AppState()),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('下一步'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('下一步'));
       await tester.pumpAndSettle();
 
-      final wheel = tester.widget<ListWheelScrollView>(find.byType(ListWheelScrollView));
+      final wheel = tester.widget<ListWheelScrollView>(
+        find.byType(ListWheelScrollView),
+      );
       expect(wheel.childDelegate.estimatedChildCount, 14);
 
-      await tester.drag(find.byType(ListWheelScrollView), const Offset(0, 2000));
+      await tester.drag(
+        find.byType(ListWheelScrollView),
+        const Offset(0, 2000),
+      );
       await tester.pumpAndSettle();
       expect(find.text('2026 年'), findsNothing);
-      expect(find.textContaining('距离 2027 年高考'), findsOneWidget, reason: '到顶就停在 2027');
+      expect(
+        find.textContaining('距离 2027 年高考'),
+        findsOneWidget,
+        reason: '到顶就停在 2027',
+      );
     });
   });
 
   group('知新队列（伪随机 + 难度均匀）', () {
     Word word(String id, String level, {String tier = 'core'}) => Word(
-          id: id,
-          word: id,
-          phonetic: '/x/',
-          pos: 'n.',
-          meaning: '释义',
-          level: level,
-          tier: tier,
-        );
+      id: id,
+      word: id,
+      phonetic: '/x/',
+      pos: 'n.',
+      meaning: '释义',
+      level: level,
+      tier: tier,
+    );
 
     /// 一套按占比的迷你词库：easy 52 / normal 29 / hard 19（和菜鸟库的比例一致）
     AppState bank() {
       final s = AppState();
       s.settings = Settings(bank: kBankCore, onboarded: true);
       s.allWords = [
-        for (var i = 0; i < 52; i++) word('e${i.toString().padLeft(2, '0')}', 'easy'),
-        for (var i = 0; i < 29; i++) word('n${i.toString().padLeft(2, '0')}', 'normal'),
-        for (var i = 0; i < 19; i++) word('h${i.toString().padLeft(2, '0')}', 'hard'),
+        for (var i = 0; i < 52; i++)
+          word('e${i.toString().padLeft(2, '0')}', 'easy'),
+        for (var i = 0; i < 29; i++)
+          word('n${i.toString().padLeft(2, '0')}', 'normal'),
+        for (var i = 0; i < 19; i++)
+          word('h${i.toString().padLeft(2, '0')}', 'hard'),
       ];
       return s;
     }
@@ -456,9 +517,18 @@ void main() {
       final b = s.pickStudyWords(seed: 2026);
       expect(idsOf(a), idsOf(b), reason: '同种子可复现');
 
-      final alphabetical = [...s.allWords]..sort((x, y) => x.id.compareTo(y.id));
-      expect(idsOf(a), isNot(idsOf(alphabetical.take(20).toList())), reason: '不能还是 abc 排下来');
-      expect(idsOf(s.pickStudyWords(seed: 7)), isNot(idsOf(a)), reason: '换个种子顺序就不同');
+      final alphabetical = [...s.allWords]
+        ..sort((x, y) => x.id.compareTo(y.id));
+      expect(
+        idsOf(a),
+        isNot(idsOf(alphabetical.take(20).toList())),
+        reason: '不能还是 abc 排下来',
+      );
+      expect(
+        idsOf(s.pickStudyWords(seed: 7)),
+        isNot(idsOf(a)),
+        reason: '换个种子顺序就不同',
+      );
     });
 
     test('20 张里各难度的数量贴近整库占比', () {
@@ -469,15 +539,29 @@ void main() {
       for (final w in queue) {
         counts[w.level] = (counts[w.level] ?? 0) + 1;
       }
-      expect((counts['easy']! - 10.4).abs(), lessThanOrEqualTo(1), reason: '实际 ${counts['easy']}');
-      expect((counts['normal']! - 5.8).abs(), lessThanOrEqualTo(1), reason: '实际 ${counts['normal']}');
-      expect((counts['hard']! - 3.8).abs(), lessThanOrEqualTo(1), reason: '实际 ${counts['hard']}');
+      expect(
+        (counts['easy']! - 10.4).abs(),
+        lessThanOrEqualTo(1),
+        reason: '实际 ${counts['easy']}',
+      );
+      expect(
+        (counts['normal']! - 5.8).abs(),
+        lessThanOrEqualTo(1),
+        reason: '实际 ${counts['normal']}',
+      );
+      expect(
+        (counts['hard']! - 3.8).abs(),
+        lessThanOrEqualTo(1),
+        reason: '实际 ${counts['hard']}',
+      );
       expect(counts['extra'], isNull, reason: '菜鸟库里没有 extra');
     });
 
     test('每个难度都在队列里，且打散开（不连续堆在一起）', () {
       final s = bank();
-      final levels = [for (final w in s.pickStudyWords(size: 20, seed: 11)) w.level];
+      final levels = [
+        for (final w in s.pickStudyWords(size: 20, seed: 11)) w.level,
+      ];
       for (final l in ['easy', 'normal', 'hard']) {
         expect(levels.contains(l), isTrue, reason: '$l 应该露面');
       }
@@ -500,8 +584,16 @@ void main() {
         ..lastSeenMs = 9999999999; // 刚复习过
 
       final ids = idsOf(s.pickStudyWords(size: 100, seed: 5));
-      expect(ids.indexOf('h18'), greaterThan(ids.indexOf('h00')), reason: '见过的排在没见过的后面');
-      expect(ids.indexOf('h18'), lessThan(ids.indexOf('h17')), reason: '越久没复习越靠前');
+      expect(
+        ids.indexOf('h18'),
+        greaterThan(ids.indexOf('h00')),
+        reason: '见过的排在没见过的后面',
+      );
+      expect(
+        ids.indexOf('h18'),
+        lessThan(ids.indexOf('h17')),
+        reason: '越久没复习越靠前',
+      );
     });
 
     test('已掌握和错题本里的词都不进队列', () {
@@ -536,25 +628,24 @@ void main() {
   group('更多页', () {
     /// 假词库：不读 assets、不碰原生通道，切库在微任务里就完成
     WordBankRegistry fakeRegistry() {
-      WordBankMeta meta(String id, String name, String subtitle) => WordBankMeta(
-            id: id,
-            name: name,
-            subtitle: subtitle,
-            builtin: true,
-          );
+      WordBankMeta meta(String id, String name, String subtitle) =>
+          WordBankMeta(id: id, name: name, subtitle: subtitle, builtin: true);
       Word w(String id, String level) => Word(
-            id: id,
-            word: id,
-            phonetic: '/x/',
-            pos: 'n.',
-            meaning: '释义',
-            level: level,
-            tier: 'core',
-          );
+        id: id,
+        word: id,
+        phonetic: '/x/',
+        pos: 'n.',
+        meaning: '释义',
+        level: level,
+        tier: 'core',
+      );
       return WordBankRegistry(
         storage: MemoryBankStorage(),
         builtins: [
-          BankSummary(meta: meta('core', '高考：我是菜鸟', '基础到进阶，覆盖高考高频'), wordCount: 3),
+          BankSummary(
+            meta: meta('core', '高考：我是菜鸟', '基础到进阶，覆盖高考高频'),
+            wordCount: 3,
+          ),
           BankSummary(meta: meta('ext', '高考：我是大神', '全部 3540 词'), wordCount: 4),
         ],
         sources: {
@@ -564,7 +655,12 @@ void main() {
           ),
           'ext': MemoryBankSource(
             meta: meta('ext', '高考：我是大神', '全部 3540 词'),
-            words: [w('a', 'easy'), w('b', 'normal'), w('c', 'hard'), w('d', 'extra')],
+            words: [
+              w('a', 'easy'),
+              w('b', 'normal'),
+              w('c', 'hard'),
+              w('d', 'extra'),
+            ],
           ),
         },
       );
@@ -573,13 +669,15 @@ void main() {
     Future<AppState> pumpMore(WidgetTester tester, {AppState? state}) async {
       final s = state ?? AppState.withRegistry(fakeRegistry());
       // App 里是外层 Shell 监听状态后重建页面，这里补上同样的监听
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: ListenableBuilder(
-          listenable: s,
-          builder: (context, _) => MoreScreen(state: s),
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: ListenableBuilder(
+            listenable: s,
+            builder: (context, _) => MoreScreen(state: s),
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
       return s;
     }
@@ -634,7 +732,9 @@ void main() {
       await tester.tap(find.byIcon(Icons.library_books_outlined));
       await tester.pumpAndSettle();
 
-      final options = tester.widgetList<BankOption>(find.byType(BankOption)).toList();
+      final options = tester
+          .widgetList<BankOption>(find.byType(BankOption))
+          .toList();
       expect(options.any((o) => o.disabled), isFalse, reason: '不再有暂未开放的词库');
       expect(find.text('敬请期待'), findsNothing);
     });
@@ -693,12 +793,11 @@ void main() {
       await tester.tap(find.byIcon(Icons.library_books_outlined));
       await tester.pumpAndSettle();
 
-      final options = tester.widgetList<BankOption>(find.byType(BankOption)).toList();
+      final options = tester
+          .widgetList<BankOption>(find.byType(BankOption))
+          .toList();
       // fakeRegistry 只注册了两套：二级页要把它名下的词库全列出来
-      expect(options.map((o) => o.title).toList(), [
-        '高考：我是菜鸟',
-        '高考：我是大神',
-      ]);
+      expect(options.map((o) => o.title).toList(), ['高考：我是菜鸟', '高考：我是大神']);
       expect(options.every((o) => !o.disabled), isTrue);
       expect(find.text('敬请期待'), findsNothing);
       expect(s.settings.bank, kBankCore);
@@ -800,10 +899,14 @@ void main() {
     }
 
     test('文件名带时间戳且是 .json', () {
-      expect(ExportService.fileName(DateTime(2026, 10, 17, 22, 30, 45)),
-          'langobei-20261017-223045.json');
-      expect(ExportService.fileName(DateTime(2026, 1, 2, 3, 4, 5)),
-          'langobei-20260102-030405.json');
+      expect(
+        ExportService.fileName(DateTime(2026, 10, 17, 22, 30, 45)),
+        'langobei-20261017-223045.json',
+      );
+      expect(
+        ExportService.fileName(DateTime(2026, 1, 2, 3, 4, 5)),
+        'langobei-20260102-030405.json',
+      );
     });
 
     test('导出内容带上元信息与统计', () {
@@ -858,10 +961,12 @@ void main() {
         },
       );
 
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: MoreScreen(state: sample()),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: MoreScreen(state: sample()),
+        ),
+      );
       await tester.pumpAndSettle();
       await tapButton(tester, '导出为文件');
 
@@ -881,10 +986,12 @@ void main() {
         },
       );
 
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: MoreScreen(state: sample()),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: MoreScreen(state: sample()),
+        ),
+      );
       await tester.pumpAndSettle();
       await tapButton(tester, '复制 JSON');
 
@@ -896,13 +1003,16 @@ void main() {
     testWidgets('原生报错时给出失败提示而不是崩溃', (tester) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('langobei/export'),
-        (call) async => throw PlatformException(code: 'save_failed', message: '磁盘满了'),
+        (call) async =>
+            throw PlatformException(code: 'save_failed', message: '磁盘满了'),
       );
 
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.light, defaultSeedColor),
-        home: MoreScreen(state: sample()),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: MoreScreen(state: sample()),
+        ),
+      );
       await tester.pumpAndSettle();
       await tapButton(tester, '导出为文件');
 
@@ -941,14 +1051,14 @@ void main() {
 
   group('AppState.answer', () {
     Word word(String id) => Word(
-          id: id,
-          word: id,
-          phonetic: '/x/',
-          pos: 'n.',
-          meaning: '释义',
-          level: 'easy',
-          tier: 'core',
-        );
+      id: id,
+      word: id,
+      phonetic: '/x/',
+      pos: 'n.',
+      meaning: '释义',
+      level: 'easy',
+      tier: 'core',
+    );
 
     test('超过 3 秒会悄悄降级成模糊', () {
       final s = AppState();
