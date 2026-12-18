@@ -1,22 +1,77 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:native_liquid_glass/native_liquid_glass.dart';
 
-/// 强制材质模式的编译期开关：
-/// - 没给 `--dart-define=LANGOBEI_GLASS=...`：按平台判断（iOS 用玻璃）；
-/// - 给 true：所有平台都用玻璃；
-/// - 给 false：所有平台都用普通材质。
-/// 这样在安卓模拟器上也能预览 iOS 的玻璃效果，不用改代码。
-bool get kLiquidGlass => const bool.hasEnvironment('LANGOBEI_GLASS')
-    ? const bool.fromEnvironment('LANGOBEI_GLASS')
-    : defaultTargetPlatform == TargetPlatform.iOS;
+/// 材质开关。
+///
+/// - iOS 26+：用 native_liquid_glass 的原生 UIKit 玻璃控件（真玻璃，不是画出来的）；
+/// - 安卓 / iOS 26 以下 / 桌面：普通 Material 版本，布局与交互动线完全相同；
+/// - 调试时可用 `--dart-define=LANGOBEI_GLASS=true|false` 强制切换。
+///
+/// 注意：Android / web / desktop 上，原生玻璃控件会渲染成空的 SizedBox，
+/// 所以这里必须始终走 `kLiquidGlass` 分支，不能直接把原生控件丢给安卓。
+bool get kLiquidGlass {
+  const override = String.fromEnvironment('LANGOBEI_GLASS');
+  if (const bool.hasEnvironment('LANGOBEI_GLASS')) {
+    // 手动指定时：只有 iOS 才可能用原生玻璃；其它平台一律走普通版
+    return override == 'true' && defaultTargetPlatform == TargetPlatform.iOS;
+  }
+  return defaultTargetPlatform == TargetPlatform.iOS &&
+      NativeLiquidGlassUtils.supportsLiquidGlass;
+}
+
+/// iOS 26 原生玻璃的可用性（含手动开关），普通底栏与玻璃底栏共用这一判断
+bool get kNativeGlassAvailable => kLiquidGlass;
 
 /// 玻璃大圆角：iOS 26 的悬浮层圆角普遍在 26–28。
 const double kGlassRadius = 28;
 
-/// 玻璃的“折射感”来自由上到下的两层高光：顶部内亮边 + 底部外亮边，
-/// 再叠一条沿对角线的极淡白渐变。
+/// 给非玻璃兜底用的普通半透明胶囊（仅当原生控件不可用时才会出现）。
+class GlassPill extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+  final double height;
+  final double radius;
+
+  const GlassPill({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.color,
+    this.height = 52,
+    this.radius = 26,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = color ?? theme.colorScheme.primary;
+    final body = Container(
+      height: height,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        color: theme.colorScheme.surface.withValues(alpha: 0.92),
+        border: Border.all(color: base.withValues(alpha: 0.25), width: 1),
+      ),
+      child: child,
+    );
+    if (onTap == null) return body;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(radius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: onTap,
+        child: body,
+      ),
+    );
+  }
+}
+
+/// 非 iOS 26+ 兜底的普通内容卡片/胶囊（不透明）。
+/// 保留名字，旧页面用它的地方不用动。
 class GlassSurface extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -42,92 +97,39 @@ class GlassSurface extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final content = padding == null ? child : Padding(padding: padding!, child: child);
-
-    if (!kLiquidGlass) {
-      final plain = Container(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
-          boxShadow: elevated
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? 0.35 : 0.06),
-                    blurRadius: elevated ? 18 : 0,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
-        ),
-        child: content,
-      );
-      if (onTap == null) return plain;
-      return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(radius), child: plain);
-    }
-
-    final scheme = theme.colorScheme;
-    // 白底不透明度：浅色 0.78，深色 0.58（深色下太实会失去玻璃感）
-    final fill = dark
-        ? Color.alphaBlend(Colors.black.withValues(alpha: 0.58), scheme.surface)
-        : Color.alphaBlend(Colors.white.withValues(alpha: 0.78), scheme.surface);
-    final borderColor = dark
-        ? Colors.white.withValues(alpha: 0.16)
-        : Colors.white.withValues(alpha: 0.70);
-
-    final blurred = ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      clipBehavior: clipBehavior,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: elevated ? 26 : 18,
-          sigmaY: elevated ? 26 : 18,
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: borderColor, width: 1),
-          ),
-          // 渐变：从顶部高光到底部略暗，模拟玻璃受光后的薄厚变化
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: dark ? 0.16 : 0.34),
-                dark ? Colors.black.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.10),
-              ],
-            ),
-          ),
-          child: content,
-        ),
-      ),
-    );
-
-    if (onTap == null) return blurred;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(radius),
-      child: InkWell(
+    final box = Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(radius),
-        onTap: onTap,
-        child: blurred,
+        border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+        boxShadow: elevated
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.35 : 0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
       ),
+      child: content,
     );
+    if (onTap == null) return box;
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(radius), child: box);
   }
 }
 
 /// 给按钮用的玻璃胶囊：本身不模糊（贴在内容上方没有可透的东西），
 /// 用“半透明白 + 高光边 + 轻阴影”取得和玻璃一致的观感，且更省电。
-class GlassPill extends StatelessWidget {
+/// 注意：原生 LiquidGlassButton 里不要再套这个，避免玻璃叠玻璃。
+class GlassButtonPill extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final Color? color;
   final double height;
   final double radius;
 
-  const GlassPill({
+  const GlassButtonPill({
     super.key,
     required this.child,
     this.onTap,
@@ -173,6 +175,156 @@ class GlassPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         onTap: onTap,
         child: body,
+      ),
+    );
+  }
+}
+
+/// 一个底部导航项（两套材质共用）
+class GlassTabItem {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+
+  /// iOS SF Symbol 名（原生玻璃底栏用）
+  final String sfSymbol;
+  final String selectedSfSymbol;
+
+  const GlassTabItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.sfSymbol,
+    required this.selectedSfSymbol,
+  });
+}
+
+/// 原生玻璃底栏（iOS 26+）：真正的 UITabBarController，带系统玻璃、选中动画、无障碍。
+/// 非 iOS 26+ 返回普通 Material 底栏，保证布局一致。
+class GlassTabBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final List<GlassTabItem> items;
+
+  const GlassTabBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    if (!kLiquidGlass) {
+      return _PlainNavBar(
+        selectedIndex: selectedIndex,
+        onSelected: onSelected,
+        items: items,
+      );
+    }
+
+    // 原生底栏：不要用 key 绑 selectedIndex，否则每次切换都会重建 platform view
+    return LiquidGlassTabBar(
+      key: const ValueKey('langobei-native-tab-bar'),
+      currentIndex: selectedIndex,
+      onTabSelected: onSelected,
+      items: [
+        for (final item in items)
+          LiquidGlassTabItem(
+            label: item.label,
+            icon: NativeLiquidGlassIcon.sfSymbol(item.sfSymbol),
+            selectedIcon: NativeLiquidGlassIcon.sfSymbol(item.selectedSfSymbol),
+          ),
+      ],
+      height: 64,
+      iconSize: 24,
+      labelTextStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      selectedItemColor: scheme.primary,
+      showLabels: true,
+    );
+  }
+}
+
+/// 普通 Material 底栏（安卓 / 旧 iOS / 强制关闭玻璃）
+class _PlainNavBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final List<GlassTabItem> items;
+
+  const _PlainNavBar({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5), width: 0.5),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: _NavItem(
+                    item: items[i],
+                    selected: i == selectedIndex,
+                    onTap: () => onSelected(i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final GlassTabItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _NavItem({required this.item, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
+    final label = selected ? FontWeight.w700 : FontWeight.w500;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedScale(
+              scale: selected ? 1.06 : 1.0,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              child: Icon(selected ? item.selectedIcon : item.icon, size: 24, color: color),
+            ),
+            const SizedBox(height: 4),
+            Text(item.label, style: TextStyle(fontSize: 12, fontWeight: label, color: color)),
+          ],
+        ),
       ),
     );
   }

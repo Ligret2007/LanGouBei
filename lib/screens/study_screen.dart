@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:native_liquid_glass/native_liquid_glass.dart';
 
 import '../app_state.dart';
 import '../models/word.dart';
@@ -388,14 +389,21 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 玻璃胶囊（iOS）与普通圆角按钮（安卓）共用同一套语义色：
-    // 红=不认识 / 黄=模糊 / 绿=认识
-    if (kLiquidGlass) {
-      return GlassPill(
-        onTap: onTap,
-        color: color,
+    // iOS 26+ 用原生 UIKit 玻璃按钮（三个共用 unionId 合并成一组）；
+    // 其它平台保留普通 Material 按钮。语义色一致：红=不认识 / 黄=模糊 / 绿=认识
+    if (kNativeGlassAvailable) {
+      return SizedBox(
         height: 52,
-        child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+        width: double.infinity,
+        child: LiquidGlassButton(
+          label: label,
+          onPressed: onTap,
+          height: 52,
+          iconSize: 18,
+          tint: color,
+          style: LiquidGlassButtonStyle.glass,
+          glassEffectUnionId: 'langobei-rating',
+        ),
       );
     }
     return SizedBox(

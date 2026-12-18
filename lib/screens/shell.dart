@@ -8,6 +8,38 @@ import 'quant_screen.dart';
 import 'reflect_screen.dart';
 import 'study_screen.dart';
 
+/// 四个入口（两套材质共用）。SF Symbol 用于 iOS 原生玻璃底栏。
+const List<GlassTabItem> _kNavItems = [
+  GlassTabItem(
+    icon: Icons.bolt_outlined,
+    selectedIcon: Icons.bolt,
+    label: '知新',
+    sfSymbol: 'bolt',
+    selectedSfSymbol: 'bolt.fill',
+  ),
+  GlassTabItem(
+    icon: Icons.history_edu_outlined,
+    selectedIcon: Icons.history_edu,
+    label: '反思',
+    sfSymbol: 'book',
+    selectedSfSymbol: 'book.fill',
+  ),
+  GlassTabItem(
+    icon: Icons.insights_outlined,
+    selectedIcon: Icons.insights,
+    label: '量化',
+    sfSymbol: 'chart.line.uptrend.xyaxis',
+    selectedSfSymbol: 'chart.line.uptrend.xyaxis',
+  ),
+  GlassTabItem(
+    icon: Icons.tune_outlined,
+    selectedIcon: Icons.tune,
+    label: '更多',
+    sfSymbol: 'slider.horizontal.3',
+    selectedSfSymbol: 'slider.horizontal.3',
+  ),
+];
+
 class Shell extends StatefulWidget {
   final AppState state;
 
@@ -44,6 +76,8 @@ class _ShellState extends State<Shell> {
     final order = <int>[for (var i = 0; i < 4; i++) if (i != _index) i, _index];
 
     return Scaffold(
+      // 玻璃底栏后面需要有真实内容才能看清折射
+      extendBody: kLiquidGlass,
       body: Stack(
         children: [
           for (final i in order)
@@ -60,184 +94,12 @@ class _ShellState extends State<Shell> {
             ),
         ],
       ),
-      // 底栏：两套材质共用同一组入口与行为。
-      // - iOS：浮动玻璃胶囊（不贴底，距安全区 12）
-      // - 其他平台：整宽普通底栏
-      bottomNavigationBar: kLiquidGlass
-          ? _GlassNavBar(selectedIndex: _index, onSelected: _select)
-          : _PlainNavBar(selectedIndex: _index, onSelected: _select),
-    );
-  }
-}
-
-/// 四个入口的顺序与文案（两套底栏共用）
-const List<({IconData icon, IconData selectedIcon, String label})> _kNavItems = [
-  (icon: Icons.bolt_outlined, selectedIcon: Icons.bolt, label: '知新'),
-  (icon: Icons.history_edu_outlined, selectedIcon: Icons.history_edu, label: '反思'),
-  (icon: Icons.insights_outlined, selectedIcon: Icons.insights, label: '量化'),
-  (icon: Icons.tune_outlined, selectedIcon: Icons.tune, label: '更多'),
-];
-
-/// 普通材质底栏（安卓）：整宽、贴底、白底，和改版前一致
-class _PlainNavBar extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  const _PlainNavBar({required this.selectedIndex, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(
-          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5), width: 0.5),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              for (var i = 0; i < _kNavItems.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    item: _kNavItems[i],
-                    selected: i == selectedIndex,
-                    onTap: () => onSelected(i),
-                    showLabel: true,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 液态玻璃浮动胶囊底栏（iOS）：左右留白、距安全区 12、高 60
-class _GlassNavBar extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  const _GlassNavBar({required this.selectedIndex, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    // 上下各 12 的透明留白：胶囊本身不贴底、不贴内容
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        bottom: MediaQuery.of(context).padding.bottom > 0 ? 8 : 16,
-        top: 8,
-      ),
-      child: SizedBox(
-        height: 60,
-        child: GlassSurface(
-          radius: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Row(
-            children: [
-              for (var i = 0; i < _kNavItems.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    item: _kNavItems[i],
-                    selected: i == selectedIndex,
-                    onTap: () => onSelected(i),
-                    showLabel: false,
-                    glass: true,
-                    dark: dark,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 一个入口：图标 + 文案；玻璃模式下选中项带一个“液滴”指示器
-class _NavItem extends StatelessWidget {
-  final ({IconData icon, IconData selectedIcon, String label}) item;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool showLabel;
-  final bool glass;
-  final bool dark;
-
-  const _NavItem({
-    required this.item,
-    required this.selected,
-    required this.onTap,
-    this.showLabel = true,
-    this.glass = false,
-    this.dark = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
-    final label = selected ? FontWeight.w700 : FontWeight.w500;
-
-    final icon = AnimatedScale(
-      scale: selected ? 1.06 : 1.0,
-      duration: Motion.fade,
-      curve: Motion.standard,
-      child: Icon(selected ? item.selectedIcon : item.icon, size: 24, color: color),
-    );
-
-    final content = glass
-        ? Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedContainer(
-                duration: Motion.fade,
-                curve: Motion.standard,
-                width: selected ? 34 : 28,
-                height: selected ? 34 : 28,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected
-                      ? (dark
-                          ? Colors.white.withValues(alpha: 0.14)
-                          : Colors.white.withValues(alpha: 0.85))
-                      : Colors.transparent,
-                ),
-                alignment: Alignment.center,
-                child: icon,
-              ),
-              const SizedBox(height: 2),
-              Text(item.label, style: TextStyle(fontSize: 11, fontWeight: label, color: color)),
-            ],
-          )
-        : Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              icon,
-              const SizedBox(height: 4),
-              if (showLabel)
-                Text(item.label, style: TextStyle(fontSize: 12, fontWeight: label, color: color)),
-            ],
-          );
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: item.label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: content,
+      // 底栏：两套材质共用同一组入口、同一个回调。
+      // iOS 26+ 走原生 UIKit 玻璃；其余平台走普通 Material 底栏。
+      bottomNavigationBar: GlassTabBar(
+        selectedIndex: _index,
+        onSelected: _select,
+        items: _kNavItems,
       ),
     );
   }
