@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:native_liquid_glass/native_liquid_glass.dart';
 
@@ -34,43 +32,7 @@ class _StudyScreenState extends State<StudyScreen> {
   bool _finished = true;
   DateTime _shownAt = DateTime.now();
 
-  /// 换词期间临时抑制原生玻璃：页面/卡片在动的时候每帧都重新采样，
-  /// 底栏和玻璃按钮会跟着闪。0.45s 后恢复（比卡片切换动画的 280ms 略长）。
-  ///
-  /// 用 `_glassSuppressed` 记住「已经抑制过」：连点多次时只 suppress 一次、
-  /// 只 unsuppress 一次（这两个 API 是引用计数的，漏一次配对会让玻璃永远隐藏）。
-  Timer? _glassRestoreTimer;
-  bool _glassSuppressed = false;
-
   AppState get _state => widget.state;
-
-  void _suppressGlassBriefly() {
-    if (!kNativeGlassAvailable) return;
-    if (!_glassSuppressed) {
-      _glassSuppressed = true;
-      NativeLiquidGlassLifecycle.suppressGlassEffects();
-    }
-    _glassRestoreTimer?.cancel();
-    _glassRestoreTimer = Timer(const Duration(milliseconds: 450), () {
-      _glassRestoreTimer = null;
-      if (!_glassSuppressed) return;
-      _glassSuppressed = false;
-      NativeLiquidGlassLifecycle.unsuppressGlassEffects();
-    });
-  }
-
-  @override
-  void dispose() {
-    if (_glassRestoreTimer != null) {
-      _glassRestoreTimer!.cancel();
-      _glassRestoreTimer = null;
-    }
-    if (_glassSuppressed) {
-      _glassSuppressed = false;
-      NativeLiquidGlassLifecycle.unsuppressGlassEffects();
-    }
-    super.dispose();
-  }
 
   StudyItem? get _current {
     final r = _reviewWord;
@@ -104,8 +66,6 @@ class _StudyScreenState extends State<StudyScreen> {
   void _answer(Rating choice) {
     final item = _current;
     if (item == null || _finished) return;
-    // 换词时卡片在滑入滑出；这期间让原生玻璃先隐一下，避免底栏/按钮跟着闪。
-    _suppressGlassBriefly();
     final elapsed = DateTime.now().difference(_shownAt).inMilliseconds;
 
     _state.answer(
