@@ -133,14 +133,14 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -202,16 +202,28 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    // 阴影用主题色轻染：纯黑阴影在浅色底上发灰，主题色阴影更像光的颜色，
+    // 也更不容易在纯白卡片周围留下脏边（白色本身始终保持纯白）
+    final shadowTint = Color.alphaBlend(
+      theme.colorScheme.primary.withValues(alpha: dark ? 0.06 : 0.05),
+      Colors.black.withValues(alpha: dark ? 0.30 : 0.05),
+    );
     final card = Container(
       padding: padding,
       decoration: BoxDecoration(
         color: color ?? theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45)),
+        border: Border.all(
+          color: dark
+              ? theme.colorScheme.outlineVariant.withValues(alpha: 0.35)
+              : Colors.white,
+          width: dark ? 1 : 0.8,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 18,
+            color: shadowTint,
+            blurRadius: 22,
             offset: const Offset(0, 8),
           ),
         ],

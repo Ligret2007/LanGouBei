@@ -52,8 +52,8 @@ class _FlipWordCardState extends State<FlipWordCard> with SingleTickerProviderSt
       builder: (context, _) {
         final angle = _controller.value * math.pi;
         final showBack = _controller.value > 0.5;
-        // 转到侧面时略微缩小，翻面更有「卡片厚度」的感觉
-        final scale = 1 - 0.06 * math.sin(angle);
+        // 转到侧面时略微缩小，翻面更有「卡片厚度」的感觉（幅度比改版前克制）
+        final scale = 1 - 0.03 * math.sin(angle);
         return Transform(
           alignment: Alignment.center,
           transform: Matrix4.identity()
@@ -101,11 +101,11 @@ class _FlipWordCardState extends State<FlipWordCard> with SingleTickerProviderSt
                 letterSpacing: -0.5,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(w.phonetic,
                 style: theme.textTheme.titleMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
             Text('轻点卡片查看释义',
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
           ],

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models/word.dart';
 import '../widgets/card_switch.dart';
+import '../widgets/glass.dart';
 import '../theme.dart';
 import '../widgets/flip_card.dart';
 import 'search_screen.dart';
@@ -133,7 +134,7 @@ class _StudyScreenState extends State<StudyScreen> {
   Widget _header(ThemeData theme) {
     final stat = _state.todayStat;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -155,7 +156,8 @@ class _StudyScreenState extends State<StudyScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          // 错题本 / 已掌握 / 第 N 张 合成一行，节省纵向空间给卡片
+          const SizedBox(height: 4),
           Row(
             children: [
               InkWell(
@@ -166,7 +168,7 @@ class _StudyScreenState extends State<StudyScreen> {
                   child: _MiniStat(label: '错题本', value: '${_state.wrongCount}'),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               _MiniStat(label: '已掌握', value: '${_state.masteredCount}'),
               const Spacer(),
               if (!_finished)
@@ -175,12 +177,12 @@ class _StudyScreenState extends State<StudyScreen> {
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: _base.isEmpty ? 0 : (_baseIndex / _base.length).clamp(0.0, 1.0),
-              minHeight: 6,
+              minHeight: 3,
               backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.10),
             ),
           ),
@@ -386,15 +388,25 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 玻璃胶囊（iOS）与普通圆角按钮（安卓）共用同一套语义色：
+    // 红=不认识 / 黄=模糊 / 绿=认识
+    if (kLiquidGlass) {
+      return GlassPill(
+        onTap: onTap,
+        color: color,
+        height: 52,
+        child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+      );
+    }
     return SizedBox(
-      height: 54,
+      height: 52,
       child: FilledButton(
         onPressed: onTap,
         style: FilledButton.styleFrom(
           backgroundColor: color.withValues(alpha: 0.14),
           foregroundColor: color,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
         ),
         child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
