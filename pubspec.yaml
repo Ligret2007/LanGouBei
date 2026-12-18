@@ -1,7 +1,7 @@
 name: langobei
 description: "LangoBei —— 面向高考英语的背单词 App"
 publish_to: 'none'
-version: 2.1.0+6
+version: 2.1.0+7
 
 environment:
   sdk: ^3.13.5
