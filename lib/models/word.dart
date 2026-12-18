@@ -20,10 +20,13 @@ String bankTitle(String bank) => bank == kBankExt ? '高考：我是大神' : '�
 String bankSubtitle(String bank) =>
     bank == kBankExt ? '3540 词 · 在菜鸟的基础上增加低频词' : '3014 词 · 基础到进阶，覆盖高考高频';
 
-/// 还没开放、先占位的词库（引导页和「更多」都展示，但点不动）
-const List<({String title, String subtitle})> kPlannedBanks = [
-  (title: '四级词汇', subtitle: '暂未开放'),
-  (title: '雅思 6.5 词汇', subtitle: '暂未开放'),
+/// 除两套高考库之外、随包提供的词库。跟 assets/banks/index.json 保持一致，
+/// 引导页和「更多 → 词库」二级页按这份清单展示（顺序即显示顺序）。
+const List<({String id, String title, String subtitle})> kOtherBanks = [
+  (id: 'cet4', title: '四级词汇', subtitle: '3849 词 · 四级大纲词 · 词库来自 ECDICT'),
+  (id: 'cet6', title: '六级词汇', subtitle: '5407 词 · 六级大纲词 · 词库来自 ECDICT'),
+  (id: 'ielts', title: '雅思词汇', subtitle: '5040 词 · 雅思高频 · 词库来自 ECDICT'),
+  (id: 'ky', title: '考研词汇', subtitle: '4801 词 · 考研大纲词 · 词库来自 ECDICT'),
 ];
 
 /// 高考年份统一收进合法区间，越界或为空都回落到第一年

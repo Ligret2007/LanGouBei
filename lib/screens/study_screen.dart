@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:native_liquid_glass/native_liquid_glass.dart';
 
@@ -32,7 +34,43 @@ class _StudyScreenState extends State<StudyScreen> {
   bool _finished = true;
   DateTime _shownAt = DateTime.now();
 
+  /// 换词期间临时抑制原生玻璃：页面/卡片在动的时候每帧都重新采样，
+  /// 底栏和玻璃按钮会跟着闪。0.45s 后恢复（比卡片切换动画的 280ms 略长）。
+  ///
+  /// 用 `_glassSuppressed` 记住「已经抑制过」：连点多次时只 suppress 一次、
+  /// 只 unsuppress 一次（这两个 API 是引用计数的，漏一次配对会让玻璃永远隐藏）。
+  Timer? _glassRestoreTimer;
+  bool _glassSuppressed = false;
+
   AppState get _state => widget.state;
+
+  void _suppressGlassBriefly() {
+    if (!kNativeGlassAvailable) return;
+    if (!_glassSuppressed) {
+      _glassSuppressed = true;
+      NativeLiquidGlassLifecycle.suppressGlassEffects();
+    }
+    _glassRestoreTimer?.cancel();
+    _glassRestoreTimer = Timer(const Duration(milliseconds: 450), () {
+      _glassRestoreTimer = null;
+      if (!_glassSuppressed) return;
+      _glassSuppressed = false;
+      NativeLiquidGlassLifecycle.unsuppressGlassEffects();
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_glassRestoreTimer != null) {
+      _glassRestoreTimer!.cancel();
+      _glassRestoreTimer = null;
+    }
+    if (_glassSuppressed) {
+      _glassSuppressed = false;
+      NativeLiquidGlassLifecycle.unsuppressGlassEffects();
+    }
+    super.dispose();
+  }
 
   StudyItem? get _current {
     final r = _reviewWord;
@@ -66,6 +104,8 @@ class _StudyScreenState extends State<StudyScreen> {
   void _answer(Rating choice) {
     final item = _current;
     if (item == null || _finished) return;
+    // 换词时卡片在滑入滑出；这期间让原生玻璃先隐一下，避免底栏/按钮跟着闪。
+    _suppressGlassBriefly();
     final elapsed = DateTime.now().difference(_shownAt).inMilliseconds;
 
     _state.answer(
@@ -107,6 +147,7 @@ class _StudyScreenState extends State<StudyScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -149,12 +190,8 @@ class _StudyScreenState extends State<StudyScreen> {
               Text('今日 ${stat.choices} 次',
                   style: theme.textTheme.labelMedium
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              IconButton(
-                onPressed: _openSearch,
-                icon: const Icon(Icons.search_rounded, size: 22),
-                visualDensity: VisualDensity.compact,
-                tooltip: '查词',
-              ),
+              const SizedBox(width: 6),
+              _GlassSearchButton(onTap: _openSearch),
             ],
           ),
           // 错题本 / 已掌握 / 第 N 张 合成一行，节省纵向空间给卡片
@@ -279,32 +316,37 @@ class _StudyScreenState extends State<StudyScreen> {
             ],
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _RateButton(
-                      label: '不认识',
-                      color: kBad,
-                      onTap: () => _answer(Rating.unknown),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _RateButton(
-                      label: '模糊',
-                      color: kWarn,
-                      onTap: () => _answer(Rating.fuzzy),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _RateButton(
-                      label: '认识',
-                      color: kGood,
-                      onTap: () => _answer(Rating.know),
-                    ),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // 三个按钮严格等宽：把可用宽度三等分算成固定像素，
+                  // 再传给原生玻璃按钮，玻璃胶囊就不会按文字长短各自缩放了。
+                  final gap = 10.0;
+                  final w = ((constraints.maxWidth - gap * 2) / 3).floorToDouble();
+                  return Row(
+                    children: [
+                      _RateButton(
+                        label: '不认识',
+                        color: kBad,
+                        width: w,
+                        onTap: () => _answer(Rating.unknown),
+                      ),
+                      SizedBox(width: gap),
+                      _RateButton(
+                        label: '模糊',
+                        color: kWarn,
+                        width: w,
+                        onTap: () => _answer(Rating.fuzzy),
+                      ),
+                      SizedBox(width: gap),
+                      _RateButton(
+                        label: '认识',
+                        color: kGood,
+                        width: w,
+                        onTap: () => _answer(Rating.know),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -353,6 +395,47 @@ class _StudyScreenState extends State<StudyScreen> {
   }
 }
 
+/// 右上角查词按钮：iOS 26+ 原生玻璃图标按钮，其它平台是普通圆形 Material 按钮。
+class _GlassSearchButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _GlassSearchButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (kNativeGlassAvailable) {
+      // 用 LiquidGlassContainer + Flutter 图标，而不是 LiquidGlassButton.icon：
+      // 后者在 iOS 27 模拟器上玻璃出来了但 SF Symbol 不显示（空白圆）。
+      return Semantics(
+        button: true,
+        label: '查词',
+        child: LiquidGlassContainer(
+          width: 44,
+          height: 44,
+          onTap: onTap,
+          config: const LiquidGlassConfig(
+            effect: LiquidGlassEffect.regular,
+            shape: LiquidGlassEffectShape.circle,
+            tint: null,
+            interactive: true,
+          ),
+          child: Center(
+            child: Icon(Icons.search_rounded,
+                size: 20, color: theme.colorScheme.primary),
+          ),
+        ),
+      );
+    }
+    return IconButton(
+      onPressed: onTap,
+      icon: const Icon(Icons.search_rounded, size: 22),
+      visualDensity: VisualDensity.compact,
+      tooltip: '查词',
+    );
+  }
+}
+
 class _MiniStat extends StatelessWidget {
   final String label;
   final String value;
@@ -383,9 +466,15 @@ class _MiniStat extends StatelessWidget {
 class _RateButton extends StatelessWidget {
   final String label;
   final Color color;
+  final double width;
   final VoidCallback onTap;
 
-  const _RateButton({required this.label, required this.color, required this.onTap});
+  const _RateButton({
+    required this.label,
+    required this.color,
+    required this.width,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -394,11 +483,11 @@ class _RateButton extends StatelessWidget {
     if (kNativeGlassAvailable) {
       return SizedBox(
         height: 52,
-        width: double.infinity,
+        width: width,
         child: LiquidGlassButton(
           label: label,
           onPressed: onTap,
-          width: double.infinity,
+          width: width,
           height: 52,
           tint: color.withValues(alpha: 0.35),
           foregroundColor: color,
@@ -412,6 +501,7 @@ class _RateButton extends StatelessWidget {
     }
     return SizedBox(
       height: 52,
+      width: width,
       child: FilledButton(
         onPressed: onTap,
         style: FilledButton.styleFrom(

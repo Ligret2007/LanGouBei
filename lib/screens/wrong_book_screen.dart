@@ -15,6 +15,7 @@ class WrongBookScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -171,6 +172,7 @@ class _WrongWordSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final color = levelColor(word.level, theme.brightness);
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

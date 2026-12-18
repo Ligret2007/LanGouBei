@@ -348,10 +348,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('高考：我是菜鸟'), findsOneWidget);
       expect(find.text('高考：我是大神'), findsOneWidget);
-      // 四级 / 雅思继续占位，但是点不动
+      // 全部词库都列出来，四级/六级/雅思/考研都可以选
       expect(find.text('四级词汇'), findsOneWidget);
-      expect(find.text('雅思 6.5 词汇'), findsOneWidget);
-      expect(find.text('敬请期待'), findsNWidgets(2));
+      expect(find.text('六级词汇'), findsOneWidget);
+      expect(find.text('雅思词汇'), findsOneWidget);
+      expect(find.text('考研词汇'), findsOneWidget);
+      expect(find.text('敬请期待'), findsNothing);
 
       await tester.tap(find.text('高考：我是大神'));
       await tester.pumpAndSettle();
@@ -603,21 +605,46 @@ void main() {
       expect(find.textContaining('把学习进度、每日记录和外观设置导出成一个 JSON 文件'), findsNothing);
     });
 
-    testWidgets('更多里能切词库', (tester) async {
+    testWidgets('更多里的词库是二级入口，点进去能切词库', (tester) async {
       final s = await pumpMore(tester);
       expect(s.settings.bank, kBankCore);
 
-      await tester.ensureVisible(find.text('高考：我是大神'));
+      // 更多页只剩一个「词库」入口；导航行带书本图标，用它唯一定位
+      expect(find.text('高考：我是大神'), findsNothing);
+      final entry = find.byIcon(Icons.library_books_outlined);
+      expect(entry, findsOneWidget);
+      await tester.ensureVisible(entry);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('高考：我是大神'));
+      await tester.tap(entry);
       await tester.pumpAndSettle();
 
+      expect(find.text('高考：我是菜鸟'), findsOneWidget);
+      expect(find.text('高考：我是大神'), findsOneWidget);
+
+      await tester.tap(find.text('高考：我是大神'));
+      await tester.pumpAndSettle();
       expect(s.settings.bank, kBankExt);
       expect(find.textContaining('已切到「高考：我是大神」'), findsOneWidget);
     });
 
+    testWidgets('更多页二级词库页里没有占位词库', (tester) async {
+      await pumpMore(tester);
+      await tester.ensureVisible(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
+
+      final options = tester.widgetList<BankOption>(find.byType(BankOption)).toList();
+      expect(options.any((o) => o.disabled), isFalse, reason: '不再有暂未开放的词库');
+      expect(find.text('敬请期待'), findsNothing);
+    });
+
     testWidgets('粘贴 JSON 导入：坏文本只提示，不崩', (tester) async {
       final s = await pumpMore(tester);
+      await tester.ensureVisible(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('导入词库'));
       await tester.pumpAndSettle();
@@ -635,6 +662,10 @@ void main() {
 
     testWidgets('粘贴 JSON 导入：好文本进列表并切过去', (tester) async {
       final s = await pumpMore(tester);
+      await tester.ensureVisible(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('导入词库'));
       await tester.pumpAndSettle();
@@ -655,28 +686,21 @@ void main() {
       expect(find.textContaining('已导入 1 个词库'), findsOneWidget);
     });
 
-    testWidgets('四级与雅思词库为占位，点了不动作', (tester) async {
+    testWidgets('词库二级页列出全部词库，没有暂未开放的占位', (tester) async {
       final s = await pumpMore(tester);
+      await tester.ensureVisible(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.library_books_outlined));
+      await tester.pumpAndSettle();
 
       final options = tester.widgetList<BankOption>(find.byType(BankOption)).toList();
-      expect(options.length, 4, reason: '菜鸟 / 大神 + 四级 / 雅思占位');
+      // fakeRegistry 只注册了两套：二级页要把它名下的词库全列出来
       expect(options.map((o) => o.title).toList(), [
         '高考：我是菜鸟',
         '高考：我是大神',
-        '四级词汇',
-        '雅思 6.5 词汇',
       ]);
-      expect(options[0].disabled, isFalse);
-      expect(options[1].disabled, isFalse);
-      expect(options[2].disabled, isTrue);
-      expect(options[3].disabled, isTrue);
-      expect(find.text('敬请期待'), findsNWidgets(2));
-
-      // 点占位不会改词库
-      await tester.ensureVisible(find.text('四级词汇'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('四级词汇'));
-      await tester.pumpAndSettle();
+      expect(options.every((o) => !o.disabled), isTrue);
+      expect(find.text('敬请期待'), findsNothing);
       expect(s.settings.bank, kBankCore);
     });
 

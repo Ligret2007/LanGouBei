@@ -31,6 +31,7 @@ class WordDetailScreen extends StatelessWidget {
         .toList();
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

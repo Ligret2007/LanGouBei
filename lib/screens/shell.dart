@@ -76,6 +76,7 @@ class _ShellState extends State<Shell> {
     final order = <int>[for (var i = 0; i < 4; i++) if (i != _index) i, _index];
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       // 玻璃底栏后面需要有真实内容才能看清折射
       extendBody: kLiquidGlass,
       body: Stack(

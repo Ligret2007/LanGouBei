@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/word.dart';
 import '../motion.dart';
 import '../theme.dart';
+import 'glass.dart';
 
 /// 3D 翻转单词卡：正面只给单词，翻面看释义
 class FlipWordCard extends StatefulWidget {
@@ -74,7 +75,7 @@ class _FlipWordCardState extends State<FlipWordCard> with SingleTickerProviderSt
 
   Widget _front(ThemeData theme) {
     final w = widget.word;
-    return SurfaceCard(
+    return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: SizedBox(
         width: double.infinity,
@@ -116,7 +117,7 @@ class _FlipWordCardState extends State<FlipWordCard> with SingleTickerProviderSt
 
   Widget _back(ThemeData theme) {
     final w = widget.word;
-    return SurfaceCard(
+    return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: SizedBox(
         width: double.infinity,

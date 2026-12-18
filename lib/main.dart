@@ -46,10 +46,12 @@ class LangoBeiApp extends StatelessWidget {
             return CrispPixels(
               child: ColoredBox(
                 color: Theme.of(context).scaffoldBackgroundColor,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
-                    child: content,
+                child: GridBackground(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+                      child: content,
+                    ),
                   ),
                 ),
               ),

@@ -25,8 +25,16 @@ class BankSummary {
   /// 「3014 词 · 基础到进阶，覆盖高考高频」
   String get detail {
     final count = wordCount > 0 ? '$wordCount 词' : '';
-    if (count.isEmpty) return meta.subtitle;
-    return meta.subtitle.isEmpty ? count : '$count · ${meta.subtitle}';
+    final sub = meta.subtitle.trim();
+    if (count.isEmpty) return sub;
+    // 有的清单把词数已经写进 subtitle（"3849 词 · 四级大纲词…"），
+    // 拼起来会变成 "3849 词 · 3849 词 · …"，这里去掉重复。
+    if (sub.isEmpty) return count;
+    if (sub.startsWith(count)) {
+      final rest = sub.substring(count.length).replaceFirst(RegExp(r'^\s*[·•]\s*'), '');
+      return rest.isEmpty ? count : '$count · $rest';
+    }
+    return '$count · $sub';
   }
 }
 

@@ -234,6 +234,65 @@ class SurfaceCard extends StatelessWidget {
   }
 }
 
+/// 细网格背景：衬托玻璃卡片的材质。画在页面内容后面，不拦截触摸。
+/// 跟随深浅色主题；浅色下线条极淡（约 4% 黑），深色下约 6% 白。
+class GridBackground extends StatelessWidget {
+  final Widget child;
+
+  const GridBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final line = (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.07 : 0.045);
+    return CustomPaint(
+      painter: _GridPainter(
+        color: line,
+        accent: theme.colorScheme.primary.withValues(alpha: dark ? 0.05 : 0.035),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  final Color color;
+  final Color accent;
+
+  _GridPainter({required this.color, required this.accent});
+
+  static const double _step = 28;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fine = Paint()
+      ..color = color
+      ..strokeWidth = 0.6
+      ..isAntiAlias = false;
+    final bold = Paint()
+      ..color = accent
+      ..strokeWidth = 0.9
+      ..isAntiAlias = false;
+
+    // 细线每 28 一档；每 4 档（112）画一条稍亮的强调线，像坐标纸
+    var i = 0;
+    for (double x = 0; x <= size.width; x += _step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), i % 4 == 0 ? bold : fine);
+      i++;
+    }
+    i = 0;
+    for (double y = 0; y <= size.height; y += _step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), i % 4 == 0 ? bold : fine);
+      i++;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GridPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.accent != accent;
+}
+
 /// 小标签
 class TagChip extends StatelessWidget {
   final String text;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../widgets/glass.dart';
 import '../theme.dart';
 
 /// 量化：倒计时、连续天数、正确率、掌握度、错题数、七天柱状图
@@ -21,6 +22,7 @@ class QuantScreen extends StatelessWidget {
     final weekAccuracy = weekChoices == 0 ? 0 : weekCorrect / weekChoices;
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -34,7 +36,7 @@ class QuantScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             // 倒计时 + 连续天数
-            SurfaceCard(
+            GlassCard(
               child: Row(
                 children: [
                   Expanded(
@@ -123,7 +125,7 @@ class QuantScreen extends StatelessWidget {
             const SizedBox(height: 14),
 
             // 掌握度
-            SurfaceCard(
+            GlassCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -175,7 +177,7 @@ class QuantScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            SurfaceCard(
+            GlassCard(
               child: SizedBox(
                 height: 180,
                 child: Row(
@@ -245,7 +247,7 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SurfaceCard(
+    return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

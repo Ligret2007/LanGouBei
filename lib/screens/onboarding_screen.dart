@@ -56,6 +56,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -176,7 +177,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 18),
 
-          // 两套高考词库：用带图标的卡片明确「二选一」，选中态更醒目
+          // 全部词库：高考两套之外，四级/六级/雅思也已经做进词库包里
           Text('高考词库',
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
@@ -191,51 +192,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 10),
           ],
 
-          const SizedBox(height: 14),
-          // 之后的词库：做成一条折叠提示，不抢初始选择的主次
-          Text('以后的词库',
+          const SizedBox(height: 8),
+          Text('其他词库',
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+          for (final bank in kOtherBanks) ...[
+            _OnboardingBankCard(
+              title: bank.title,
+              subtitle: bank.subtitle,
+              icon: switch (bank.id) {
+                'cet4' => Icons.school_rounded,
+                'cet6' => Icons.workspace_premium_rounded,
+                'ielts' => Icons.public_rounded,
+                _ => Icons.menu_book_rounded,
+              },
+              selected: _bank == bank.id,
+              onTap: () => setState(() => _bank = bank.id),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final planned in kPlannedBanks) ...[
-                  Row(
-                    children: [
-                      Icon(Icons.lock_outline_rounded, size: 16, color: scheme.outline),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              planned.title,
-                              style: theme.textTheme.bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant),
-                            ),
-                            Text(
-                              planned.subtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TagChip('敬请期待'),
-                    ],
-                  ),
-                  if (planned != kPlannedBanks.last) const SizedBox(height: 10),
-                ],
-              ],
-            ),
-          ),
+            const SizedBox(height: 10),
+          ],
         ],
       ),
     );

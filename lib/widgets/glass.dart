@@ -329,10 +329,38 @@ class _GlassTabBarState extends State<GlassTabBar> {
   String? _lastSig;
   late final ValueChanged<int> _onSelected;
 
+  /// 切换期间临时抑制玻璃：页面在滑，原生玻璃每帧都在采样移动中的画面，会闪。
+  /// 包文档要求在「同一路由内的切换」手动包一层 suppress/unsuppress。
+  int _suppressDepth = 0;
+
   @override
   void initState() {
     super.initState();
-    _onSelected = (i) => widget.onSelected(i);
+    _onSelected = _handleSelected;
+  }
+
+  void _handleSelected(int i) {
+    if (kNativeGlassAvailable) {
+      _suppressDepth++;
+      NativeLiquidGlassLifecycle.suppressGlassEffects();
+      Future<void>.delayed(const Duration(milliseconds: 420), () {
+        if (!mounted) return;
+        _suppressDepth--;
+        if (_suppressDepth <= 0) {
+          _suppressDepth = 0;
+          NativeLiquidGlassLifecycle.unsuppressGlassEffects();
+        }
+      });
+    }
+    widget.onSelected(i);
+  }
+
+  @override
+  void dispose() {
+    if (_suppressDepth > 0) {
+      NativeLiquidGlassLifecycle.unsuppressGlassEffects();
+    }
+    super.dispose();
   }
 
   List<LiquidGlassTabItem> _buildNativeItems() {
@@ -372,11 +400,14 @@ class _GlassTabBarState extends State<GlassTabBar> {
         currentIndex: widget.selectedIndex,
         onTabSelected: _onSelected,
         items: nativeItems,
-        height: 64,
-        iconSize: 24,
-        labelTextStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        height: 72,
+        iconSize: 19,
+        labelTextStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
         selectedItemColor: scheme.primary,
         showLabels: true,
+        // 横向铺满：automatic 在 iOS 上把四项挤在中间一小段，
+        // 图标和文字叠在一起（之前看到的重叠就是这么来的）。
+        iosItemPositioning: LiquidGlassTabBarItemPositioning.fill,
       ),
     );
   }
@@ -461,6 +492,97 @@ class _NavItem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 可透出底层（网格背景）的玻璃卡片。主界面的单词卡、量化页的统计卡用它；
+/// 内容列表里的普通卡片仍然用 SurfaceCard（纯白、不透明）。
+///
+/// iOS 26+ 用真实 BackdropFilter 模糊 + 半透明着色 + 高光描边，
+/// 其它平台用同样的半透明底但没有模糊（省电，观感也一致）。
+class GlassCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? tint;
+  final bool elevated;
+  final VoidCallback? onTap;
+
+  const GlassCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    this.radius = kGlassRadius,
+    this.tint,
+    this.elevated = true,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
+    final base = tint ?? scheme.primary;
+
+    final content = Padding(padding: padding, child: child);
+
+    final decoration = BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark
+            ? [
+                Colors.white.withValues(alpha: 0.10),
+                Colors.white.withValues(alpha: 0.04),
+              ]
+            : [
+                Colors.white.withValues(alpha: 0.88),
+                Colors.white.withValues(alpha: 0.66),
+              ],
+      ),
+      border: Border.all(
+        color: dark
+            ? Colors.white.withValues(alpha: 0.16)
+            : Colors.white.withValues(alpha: 0.92),
+        width: 1,
+      ),
+      boxShadow: elevated
+          ? [
+              BoxShadow(
+                color: Color.alphaBlend(
+                  base.withValues(alpha: dark ? 0.07 : 0.05),
+                  Colors.black.withValues(alpha: dark ? 0.30 : 0.06),
+                ),
+                blurRadius: 26,
+                offset: const Offset(0, 10),
+              ),
+            ]
+          : null,
+    );
+
+    // 模糊层和着色层分开：BackdropFilter 不裁剪时模糊整个区域（含边角），
+    // 着色/描边/阴影再按圆角裁。若把 DecoratedBox 放进 BackdropFilter 里，
+    // 圆角外的模糊就没了，四角会出现「硬边玻璃」。
+    Widget body = ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: decoration,
+          child: content,
+        ),
+      ),
+    );
+
+    if (onTap == null) return body;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(radius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: body),
     );
   }
 }
