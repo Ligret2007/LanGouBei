@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:native_liquid_glass/native_liquid_glass.dart';
@@ -70,6 +72,105 @@ class GlassPill extends StatelessWidget {
   }
 }
 
+/// 弹窗：iOS 26+ 用原生 UIAlertController 的玻璃样式（native_liquid_glass 的
+/// LiquidGlassAlert），其它平台继续用普通 AlertDialog。
+///
+/// [actions] 里每一项都返回一个 id 字符串，用户点了哪个按钮就返回哪个；
+/// 取消或直接关掉则返回 null。这样调用方不用关心底层是原生还是 Material。
+Future<String?> showGlassDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  required List<({String id, String label, bool destructive})> actions,
+}) async {
+  if (kNativeGlassAvailable) {
+    final result = await LiquidGlassAlert.show(
+      context: context,
+      title: title,
+      message: message,
+      actions: [
+        for (final a in actions)
+          LiquidGlassAlertAction(
+            id: a.id,
+            title: a.label,
+            isDestructive: a.destructive,
+          ),
+      ],
+    );
+    return result;
+  }
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        for (final a in actions)
+          if (a.destructive)
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, a.id),
+              child: Text(a.label),
+            )
+          else
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, a.id),
+              child: Text(a.label),
+            ),
+      ],
+    ),
+  );
+}
+
+/// iOS 26+ 的玻璃底部弹窗容器：半透明毛玻璃 + 顶部圆角 + 抓取条。
+/// 用在「高考年份」滚轮、词库操作这类需要在弹窗里放 Flutter 控件的场景。
+/// 非玻璃平台上退化成普通纯色底，布局一样。
+class GlassSheetFrame extends StatelessWidget {
+  final Widget child;
+
+  const GlassSheetFrame({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
+
+    if (!kNativeGlassAvailable) {
+      return Material(
+        color: scheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        child: Material(
+          color: (dark ? scheme.surface : Colors.white).withValues(alpha: dark ? 0.62 : 0.78),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 36,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              child,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 /// 非 iOS 26+ 兜底的普通内容卡片/胶囊（不透明）。
 /// 保留名字，旧页面用它的地方不用动。
 class GlassSurface extends StatelessWidget {
@@ -201,7 +302,11 @@ class GlassTabItem {
 
 /// 原生玻璃底栏（iOS 26+）：真正的 UITabBarController，带系统玻璃、选中动画、无障碍。
 /// 非 iOS 26+ 返回普通 Material 底栏，保证布局一致。
-class GlassTabBar extends StatelessWidget {
+///
+/// 做成 StatefulWidget 是为了让 [LiquidGlassTabBar] 的入参（items / 回调 / 样式）
+/// 引用保持稳定：页面 setState 时这些值虽然相等，但如果每次 build 都重新造列表和闭包，
+/// 会给原生 platform view 造成无谓的 diff。这里只在必要时重建。
+class GlassTabBar extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final List<GlassTabItem> items;
@@ -214,35 +319,65 @@ class GlassTabBar extends StatelessWidget {
   });
 
   @override
+  State<GlassTabBar> createState() => _GlassTabBarState();
+}
+
+class _GlassTabBarState extends State<GlassTabBar> {
+  /// 原生底栏的 items 列表只按内容重建，避免每次 build 都给 platform view 传新列表。
+  /// 同时用稳定的回调（drop 到同一实例），让包内的 didUpdateWidget 判定为「没变化」。
+  List<LiquidGlassTabItem>? _nativeItems;
+  String? _lastSig;
+  late final ValueChanged<int> _onSelected;
+
+  @override
+  void initState() {
+    super.initState();
+    _onSelected = (i) => widget.onSelected(i);
+  }
+
+  List<LiquidGlassTabItem> _buildNativeItems() {
+    final sig = [for (final i in widget.items) '${i.label}|${i.sfSymbol}|${i.selectedSfSymbol}'].join(';');
+    if (_nativeItems != null && _lastSig == sig) return _nativeItems!;
+    _lastSig = sig;
+    _nativeItems = [
+      for (final item in widget.items)
+        LiquidGlassTabItem(
+          label: item.label,
+          icon: NativeLiquidGlassIcon.sfSymbol(item.sfSymbol),
+          selectedIcon: NativeLiquidGlassIcon.sfSymbol(item.selectedSfSymbol),
+        ),
+    ];
+    return _nativeItems!;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
     if (!kLiquidGlass) {
       return _PlainNavBar(
-        selectedIndex: selectedIndex,
-        onSelected: onSelected,
-        items: items,
+        selectedIndex: widget.selectedIndex,
+        onSelected: widget.onSelected,
+        items: widget.items,
       );
     }
 
-    // 原生底栏：不要用 key 绑 selectedIndex，否则每次切换都会重建 platform view
-    return LiquidGlassTabBar(
-      key: const ValueKey('langobei-native-tab-bar'),
-      currentIndex: selectedIndex,
-      onTabSelected: onSelected,
-      items: [
-        for (final item in items)
-          LiquidGlassTabItem(
-            label: item.label,
-            icon: NativeLiquidGlassIcon.sfSymbol(item.sfSymbol),
-            selectedIcon: NativeLiquidGlassIcon.sfSymbol(item.selectedSfSymbol),
-          ),
-      ],
-      height: 64,
-      iconSize: 24,
-      labelTextStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-      selectedItemColor: scheme.primary,
-      showLabels: true,
+    final nativeItems = _buildNativeItems();
+    // 原生底栏：不要用 key 绑 selectedIndex，否则每次切换都会重建 platform view。
+    // 外面包一层 RepaintBoundary，把原生视图的合成和页面内容分开：
+    // 翻到下一个词时页面局部重绘，不会连带把底栏的 platform view 一起重建/抖动。
+    return RepaintBoundary(
+      child: LiquidGlassTabBar(
+        key: const ValueKey('langobei-native-tab-bar'),
+        currentIndex: widget.selectedIndex,
+        onTabSelected: _onSelected,
+        items: nativeItems,
+        height: 64,
+        iconSize: 24,
+        labelTextStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        selectedItemColor: scheme.primary,
+        showLabels: true,
+      ),
     );
   }
 }

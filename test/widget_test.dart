@@ -86,66 +86,23 @@ void main() {
   });
 
   group('外观设置', () {
-    test('默认跟随系统、主题色是默认蓝', () {
+    test('默认跟随系统，主色固定为默认蓝', () {
       final s = Settings();
       expect(s.themeMode, ThemeModeSetting.system);
-      expect(s.themePreset, 'default');
-      expect(seedForPreset(presetById(s.themePreset)), defaultSeedColor);
+      expect(defaultSeedColor, seedColorFrom(kBaseHue, kBaseSaturation, kBaseLightness));
     });
 
     test('外观字段能存能读', () {
-      final s = Settings(themeMode: ThemeModeSetting.dark, themePreset: 'purple');
+      final s = Settings(themeMode: ThemeModeSetting.dark);
       final back = Settings.fromJson(s.toJson());
       expect(back.themeMode, ThemeModeSetting.dark);
-      expect(back.themePreset, 'purple');
     });
 
-    test('老数据没有外观字段也能读', () {
+    test('老数据没有外观字段也能读，旧的 preset 字段被忽略', () {
       final back = Settings.fromJson({'onboarded': true, 'bank': 'ext'});
       expect(back.themeMode, ThemeModeSetting.system);
-      expect(back.themePreset, 'default');
-    });
-
-    test('四选一：默认 / 深绿 / 紫色，外加一个留空', () {
-      expect(kThemePresets.length, 4);
-      expect(kThemePresets.where((p) => p.reserved).length, 1);
-      expect(
-        kThemePresets.where((p) => !p.reserved).map((p) => p.label).toList(),
-        ['默认', '深绿', '紫色'],
-      );
-      expect(kThemePresets.last.reserved, isTrue);
-    });
-
-    test('留空的格子选不中，未知 id 也退回默认', () {
-      expect(presetById('reserved').id, 'default', reason: '留空格不能成为当前主题');
-      expect(presetById('不存在的').id, 'default');
-      expect(presetById('green').id, 'green');
-    });
-
-    test('每个预设的颜色就是它声明的 HSL', () {
-      for (final p in kThemePresets) {
-        if (p.reserved) continue;
-        final hsv = HSVColor.fromColor(seedForPreset(p));
-        expect(hsv.hue, closeTo(p.hue, 1.0), reason: '${p.label} 的色相');
-      }
-    });
-
-    test('深绿更绿，紫色蓝红都压过绿', () {
-      final green = seedForPreset(presetById('green'));
-      final blue = seedForPreset(presetById('default'));
-      final purple = seedForPreset(presetById('purple'));
-
-      expect(green.g, greaterThan(green.b), reason: '深绿：绿分量最高');
-      expect(blue.b, greaterThan(blue.r), reason: '默认：偏蓝');
-      expect(purple.b, greaterThan(purple.g), reason: '紫色：蓝分量压过绿');
-      expect(purple.r, greaterThan(purple.g), reason: '紫色：红分量也压过绿');
-    });
-
-    test('老数据的自由 HSL 会迁到最接近的预设', () {
-      expect(Settings.fromJson({'hue': 150.0}).themePreset, 'green');
-      expect(Settings.fromJson({'hue': 268.0}).themePreset, 'purple');
-      // 随手拖到的橙色离三个预设都远，回到默认
-      expect(Settings.fromJson({'hue': 30.0}).themePreset, 'default');
+      final old = Settings.fromJson({'themeMode': 'dark', 'preset': 'purple', 'hue': 150.0});
+      expect(old.themeMode, ThemeModeSetting.dark);
     });
 
     test('HSL 229° 是蓝色系，0° 是红色系', () {
@@ -261,18 +218,19 @@ void main() {
 
   group('主题色只动醒目位，白色部分不变', () {
     final seeds = {
-      for (final p in kThemePresets)
-        if (!p.reserved) p.id: seedForPreset(p),
+      'base': defaultSeedColor,
+      'green': seedColorFrom(152, 0.62, 0.36),
+      'purple': seedColorFrom(272, 0.70, 0.52),
     };
 
-    test('三个预设的主色确实不一样', () {
+    test('不同主色确实带来不同 primary', () {
       final primaries = seeds.values
           .map((s) => buildTheme(Brightness.light, s).colorScheme.primary)
           .toSet();
       expect(primaries.length, seeds.length);
     });
 
-    test('主色跟着预设的色相走', () {
+    test('主色跟着种子的色相走', () {
       for (final entry in seeds.entries) {
         final primary = buildTheme(Brightness.light, entry.value).colorScheme.primary;
         expect(
@@ -283,7 +241,7 @@ void main() {
       }
     });
 
-    test('浅色下白色部分与主题色无关', () {
+    test('浅色下白色部分与主色无关', () {
       final themes = seeds.values.map((s) => buildTheme(Brightness.light, s)).toList();
       final first = themes.first.colorScheme;
       expect(first.surface, Colors.white);
@@ -302,7 +260,7 @@ void main() {
       }
     });
 
-    test('深色下白色部分同样与主题色无关', () {
+    test('深色下白色部分同样与主色无关', () {
       final themes = seeds.values.map((s) => buildTheme(Brightness.dark, s)).toList();
       final first = themes.first;
       for (final t in themes.skip(1)) {
@@ -314,7 +272,7 @@ void main() {
     });
 
     testWidgets('知新页标题用的是主题色', (tester) async {
-      final theme = buildTheme(Brightness.light, seedForPreset(presetById('purple')));
+      final theme = buildTheme(Brightness.light, defaultSeedColor);
       await tester.pumpWidget(
         MaterialApp(theme: theme, home: StudyScreen(state: AppState())),
       );
@@ -795,7 +753,7 @@ void main() {
       s.daily['2026-10-17'] = DayStat(choices: 10, correct: 6);
       s.streak = 4;
       s.lastStudyDay = '2026-10-17';
-      s.settings = Settings(bank: 'ext', examYear: 2027, themePreset: 'green');
+      s.settings = Settings(bank: 'ext', examYear: 2027);
       return s;
     }
 
@@ -837,7 +795,6 @@ void main() {
       expect(summary['fuzzy'], 1);
       expect(summary['wrong'], 1);
       expect(summary['streak'], 4);
-      expect(summary['themePreset'], 'green');
       expect(summary['examYear'], 2027);
       expect(summary['today'], containsPair('choices', 10));
     });
@@ -851,7 +808,7 @@ void main() {
       final data = back['data'] as Map<String, dynamic>;
       expect((data['progress'] as Map).length, 2);
       expect((data['daily'] as Map)['2026-10-17'], {'c': 10, 'r': 6});
-      expect((data['settings'] as Map)['preset'], 'green');
+      expect((data['settings'] as Map).containsKey('preset'), isFalse);
       expect(data['streak'], 4);
     });
 
@@ -929,7 +886,7 @@ void main() {
     });
   });
 
-  group('更多页的主题色四选一', () {
+  group('更多页不再有主题色选择', () {
     Future<AppState> pumpMore(WidgetTester tester) async {
       final state = AppState();
       await tester.pumpWidget(
@@ -942,27 +899,12 @@ void main() {
       return state;
     }
 
-    testWidgets('四格都在，留空格标着待定', (tester) async {
+    testWidgets('主题色入口已删除，只剩深浅模式', (tester) async {
       await pumpMore(tester);
-      expect(find.text('默认'), findsOneWidget);
-      expect(find.text('深绿'), findsOneWidget);
-      expect(find.text('紫色'), findsOneWidget);
-      expect(find.text('待定'), findsOneWidget);
-    });
-
-    testWidgets('点深绿就换主题，落盘值跟着变', (tester) async {
-      final state = await pumpMore(tester);
-      await tester.tap(find.text('深绿'));
-      await tester.pumpAndSettle();
-      expect(state.settings.themePreset, 'green');
-    });
-
-    testWidgets('点留空的格子只弹提示，主题不动', (tester) async {
-      final state = await pumpMore(tester);
-      await tester.tap(find.text('待定'));
-      await tester.pump();
-      expect(find.text('这一格先留空，想好加什么颜色再放进来'), findsOneWidget);
-      expect(state.settings.themePreset, 'default');
+      expect(find.text('主题色'), findsNothing);
+      expect(find.text('深色模式'), findsOneWidget);
+      expect(find.text('深绿'), findsNothing);
+      expect(find.text('紫色'), findsNothing);
     });
   });
 

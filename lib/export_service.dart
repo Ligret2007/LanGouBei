@@ -58,7 +58,6 @@ class ExportService {
         'streak': state.streak,
         'levelCounts': state.levelCounts,
         'themeMode': state.settings.themeMode.name,
-        'themePreset': state.settings.themePreset,
         'today': {
           'date': todayKey,
           'choices': todayStat?.choices ?? 0,

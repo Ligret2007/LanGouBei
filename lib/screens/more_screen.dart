@@ -1,6 +1,5 @@
 import 'dart:convert';
-import 'dart:math' as math;
-import 'dart:ui' show FramePhase;
+import 'dart:ui' show FramePhase, ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -13,13 +12,77 @@ import '../bank/word_bank.dart';
 import '../export_service.dart';
 import '../models/word.dart';
 import '../widgets/bank_option.dart';
+import '../widgets/glass.dart';
 import '../widgets/year_wheel.dart';
 import '../theme.dart';
 import 'search_screen.dart';
 import 'wrong_book_screen.dart';
 import '../version.dart';
 
-/// 更多：外观（深浅色 + 主题色）、当前设置、重置入口
+/// 编辑高考年份的底部弹窗内容：标题 + 年份滚轮 + 取消/保存
+class _ExamYearPicker extends StatelessWidget {
+  final FixedExtentScrollController controller;
+  final int picked;
+  final ValueChanged<int> onChanged;
+  final VoidCallback onCancel;
+  final VoidCallback onSave;
+
+  const _ExamYearPicker({
+    required this.controller,
+    required this.picked,
+    required this.onChanged,
+    required this.onCancel,
+    required this.onSave,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('哪一年参加高考？',
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            StatefulBuilder(
+              builder: (context, setSheetState) => YearWheel(
+                controller: controller,
+                value: picked,
+                onChanged: (y) {
+                  onChanged(y);
+                  setSheetState(() {});
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onCancel,
+                    child: const Text('取消'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onSave,
+                    child: const Text('保存'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 更多：外观（深浅色）、当前设置、重置入口
 class MoreScreen extends StatelessWidget {
   final AppState state;
 
@@ -29,8 +92,6 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = state.settings;
-    final preset = presetById(s.themePreset);
-    final seed = seedForPreset(preset);
     final counts = state.levelCounts;
 
     return Scaffold(
@@ -89,33 +150,6 @@ class MoreScreen extends StatelessWidget {
                         textStyle: const TextStyle(fontSize: 12),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Text('主题色',
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                      const Spacer(),
-                      Text(
-                        '${preset.label} · ${_hex(seed)}',
-                        style: theme.textTheme.labelSmall
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      for (final p in kThemePresets)
-                        Expanded(
-                          child: _PresetSwatch(
-                            preset: p,
-                            selected: p.id == preset.id,
-                            onTap: () => _pickPreset(context, p),
-                          ),
-                        ),
-                    ],
                   ),
                 ],
               ),
@@ -375,9 +409,6 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  static String _hex(Color c) =>
-      '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
-
   Widget _row(ThemeData theme, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -427,7 +458,6 @@ class MoreScreen extends StatelessWidget {
 
   /// 改高考年份：底部弹出同一个滚轮
   Future<void> _editExamYear(BuildContext context) async {
-    final theme = Theme.of(context);
     var picked = clampExamYear(state.settings.examYear);
     final controller =
         FixedExtentScrollController(initialItem: picked - kExamYearMin);
@@ -435,46 +465,15 @@ class MoreScreen extends StatelessWidget {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('哪一年参加高考？',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              StatefulBuilder(
-                builder: (context, setSheetState) => YearWheel(
-                  controller: controller,
-                  value: picked,
-                  onChanged: (y) => setSheetState(() => picked = y),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(sheetContext, false),
-                      child: const Text('取消'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(sheetContext, true),
-                      child: const Text('保存'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (sheetContext) => GlassSheetFrame(
+        child: _ExamYearPicker(
+          controller: controller,
+          picked: picked,
+          onChanged: (y) => picked = y,
+          onCancel: () => Navigator.pop(sheetContext, false),
+          onSave: () => Navigator.pop(sheetContext, true),
         ),
       ),
     );
@@ -504,24 +503,28 @@ class MoreScreen extends StatelessWidget {
     final mode = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.folder_open_rounded),
-              title: const Text('从文件选择'),
-              subtitle: const Text('选一个 .json 词库文件'),
-              onTap: () => Navigator.pop(sheet, 'file'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.content_paste_rounded),
-              title: const Text('粘贴 JSON'),
-              subtitle: const Text('把词库文本直接贴进来'),
-              onTap: () => Navigator.pop(sheet, 'paste'),
-            ),
-            const SizedBox(height: 8),
-          ],
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (sheet) => GlassSheetFrame(
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.folder_open_rounded),
+                title: const Text('从文件选择'),
+                subtitle: const Text('选一个 .json 词库文件'),
+                onTap: () => Navigator.pop(sheet, 'file'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.content_paste_rounded),
+                title: const Text('粘贴 JSON'),
+                subtitle: const Text('把词库文本直接贴进来'),
+                onTap: () => Navigator.pop(sheet, 'paste'),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -570,35 +573,39 @@ class MoreScreen extends StatelessWidget {
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(bank.name,
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(bank.detail),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.save_alt_rounded),
-              title: const Text('导出为文件'),
-              subtitle: const Text('存到系统「下载」目录'),
-              onTap: () => Navigator.pop(sheet, 'file'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.content_copy_rounded),
-              title: const Text('复制 JSON'),
-              onTap: () => Navigator.pop(sheet, 'copy'),
-            ),
-            if (!bank.builtin)
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (sheet) => GlassSheetFrame(
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
-                title: Text('删除这个词库', style: TextStyle(color: scheme.error)),
-                onTap: () => Navigator.pop(sheet, 'delete'),
+                title: Text(bank.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(bank.detail),
               ),
-            const SizedBox(height: 8),
-          ],
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.save_alt_rounded),
+                title: const Text('导出为文件'),
+                subtitle: const Text('存到系统「下载」目录'),
+                onTap: () => Navigator.pop(sheet, 'file'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.content_copy_rounded),
+                title: const Text('复制 JSON'),
+                onTap: () => Navigator.pop(sheet, 'copy'),
+              ),
+              if (!bank.builtin)
+                ListTile(
+                  leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
+                  title: Text('删除这个词库', style: TextStyle(color: scheme.error)),
+                  onTap: () => Navigator.pop(sheet, 'delete'),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -630,18 +637,16 @@ class MoreScreen extends StatelessWidget {
   }
 
   Future<void> _deleteBank(BuildContext context, BankSummary bank) async {
-    final ok = await showDialog<bool>(
+    final action = await showGlassDialog(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('删除词库'),
-        content: Text('删掉「${bank.name}」？词库文件会一并删除，学习进度不受影响。'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('删除')),
-        ],
-      ),
+      title: '删除词库',
+      message: '删掉「${bank.name}」？词库文件会一并删除，学习进度不受影响。',
+      actions: const [
+        (id: 'cancel', label: '取消', destructive: false),
+        (id: 'delete', label: '删除', destructive: true),
+      ],
     );
-    if (ok != true || !context.mounted) return;
+    if (action != 'delete' || !context.mounted) return;
     try {
       await state.removeBank(bank.id);
       if (!context.mounted) return;
@@ -722,140 +727,18 @@ class MoreScreen extends StatelessWidget {
     _toast(context, '分享失败：${r.message}');
   }
 
-  void _pickPreset(BuildContext context, ThemePreset p) {
-    if (p.reserved) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('这一格先留空，想好加什么颜色再放进来'),
-          duration: Duration(seconds: 2),
-        ));
-      return;
-    }
-    state.setThemePreset(p.id);
-  }
-
-  void _confirmReset(BuildContext context) {
-    showDialog<void>(
+  Future<void> _confirmReset(BuildContext context) async {
+    final action = await showGlassDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('清空全部进度？'),
-        content: const Text('已掌握、错题本、连续天数和每日统计都会清空，然后回到引导页重新设置。主题外观会保留。'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('取消')),
-          FilledButton(
-            onPressed: () {
-              state.resetAll();
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('确认清空'),
-          ),
-        ],
-      ),
+      title: '清空全部进度？',
+      message: '已掌握、错题本、连续天数和每日统计都会清空，然后回到引导页重新设置。主题外观会保留。',
+      actions: const [
+        (id: 'cancel', label: '取消', destructive: false),
+        (id: 'reset', label: '确认清空', destructive: true),
+      ],
     );
+    if (action == 'reset') await state.resetAll();
   }
-}
-
-/// 主题色色块：留空的那格画成虚线圈，点了只给提示
-class _PresetSwatch extends StatelessWidget {
-  final ThemePreset preset;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _PresetSwatch({
-    required this.preset,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = seedForPreset(preset);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: preset.reserved ? '${preset.label}（未启用）' : '主题色 ${preset.label}',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              SizedBox(
-                width: 46,
-                height: 46,
-                child: preset.reserved
-                    ? CustomPaint(
-                        painter: _DashedCirclePainter(
-                          color: theme.colorScheme.outlineVariant,
-                        ),
-                      )
-                    : Container(
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: selected
-                              ? Border.all(color: theme.colorScheme.onSurface, width: 3)
-                              : null,
-                        ),
-                        child: selected
-                            ? const Icon(Icons.check_rounded, size: 22, color: Colors.white)
-                            : null,
-                      ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                preset.label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: preset.reserved
-                      ? theme.colorScheme.outline
-                      : selected
-                          ? theme.colorScheme.onSurface
-                          : theme.colorScheme.onSurfaceVariant,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedCirclePainter extends CustomPainter {
-  final Color color;
-
-  _DashedCirclePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    final center = size.center(Offset.zero);
-    final radius = size.width / 2 - 2;
-    const dashes = 16;
-    for (var i = 0; i < dashes; i++) {
-      final start = (i / dashes) * 2 * math.pi;
-      final sweep = (2 * math.pi / dashes) * 0.55;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        start,
-        sweep,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedCirclePainter old) => old.color != color;
 }
 
 /// 「关于」里的诊断行：屏幕物理像素、像素比、字号缩放、最近实测帧率。
@@ -962,11 +845,16 @@ class _PasteBankDialogState extends State<_PasteBankDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('粘贴词库 JSON'),
-      content: Column(
+    final theme = Theme.of(context);
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('粘贴词库 JSON',
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
           const Text('有一段 {"words": [...]} 就够，id 和 name 可以省略。'),
           const SizedBox(height: 12),
           TextField(
@@ -977,18 +865,57 @@ class _PasteBankDialogState extends State<_PasteBankDialog> {
               hintText: '{"words": [{"word": "apple", "meaning": "苹果"}]}',
             ),
           ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('取消'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context, _controller.text),
+                  child: const Text('导入'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+    );
+
+    if (!kNativeGlassAvailable) {
+      return Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        child: content,
+      );
+    }
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: (theme.brightness == Brightness.dark
+                      ? theme.colorScheme.surface
+                      : Colors.white)
+                  .withValues(alpha: theme.brightness == Brightness.dark ? 0.62 : 0.82),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: theme.brightness == Brightness.dark ? 0.10 : 0.6),
+                width: 0.5,
+              ),
+            ),
+            child: content,
+          ),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('导入'),
-        ),
-      ],
+      ),
     );
   }
 }

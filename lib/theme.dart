@@ -45,10 +45,9 @@ Color seedColorFrom(double hue, double saturation, double lightness) {
   ).toColor();
 }
 
-Color seedForPreset(ThemePreset preset) =>
-    seedColorFrom(preset.hue, preset.saturation, preset.lightness);
-
-Color get defaultSeedColor => seedForPreset(kThemePresets.first);
+/// 主色固定：不再提供「主题色」切换
+Color get defaultSeedColor =>
+    seedColorFrom(kBaseHue, kBaseSaturation, kBaseLightness);
 
 /// 中性表面色：跟主题色无关，白色部分永远保持白
 const Color kLightScaffold = Color(0xFFF3F4F6);

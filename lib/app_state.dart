@@ -415,27 +415,16 @@ class AppState extends ChangeNotifier {
     await _saveNow();
   }
 
-  /// 主题色四选一；留空的格子不接受选中
-  Future<void> setThemePreset(String id) async {
-    final preset = presetById(id);
-    if (preset.reserved) return;
-    if (settings.themePreset == preset.id) return;
-    settings.themePreset = preset.id;
-    notifyListeners();
-    await _saveNow();
-  }
-
   /// 清空学习进度，但保留外观偏好
   Future<void> resetAll() async {
     final mode = settings.themeMode;
-    final preset = settings.themePreset;
 
     progress = {};
     daily = {};
     extraWrong = {};
     streak = 0;
     lastStudyDay = null;
-    settings = Settings(themeMode: mode, themePreset: preset);
+    settings = Settings(themeMode: mode);
     await _applyBank(kBankCore);
     notifyListeners();
     await _saveNow();

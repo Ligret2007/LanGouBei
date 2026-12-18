@@ -389,8 +389,8 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // iOS 26+ 用原生 UIKit 玻璃按钮（三个共用 unionId 合并成一组）；
-    // 其它平台保留普通 Material 按钮。语义色一致：红=不认识 / 黄=模糊 / 绿=认识
+    // iOS 26+ 用原生 UIKit 玻璃按钮：语义色（红=不认识 / 黄=模糊 / 绿=认识）由
+    // 前景文字 + 极淡 tint 表达，玻璃本身保持通透；其余平台保留普通 Material 按钮。
     if (kNativeGlassAvailable) {
       return SizedBox(
         height: 52,
@@ -398,9 +398,13 @@ class _RateButton extends StatelessWidget {
         child: LiquidGlassButton(
           label: label,
           onPressed: onTap,
+          width: double.infinity,
           height: 52,
-          iconSize: 18,
-          tint: color,
+          tint: color.withValues(alpha: 0.35),
+          foregroundColor: color,
+          labelColor: color,
+          labelTextStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          maxLines: 1,
           style: LiquidGlassButtonStyle.glass,
           glassEffectUnionId: 'langobei-rating',
         ),

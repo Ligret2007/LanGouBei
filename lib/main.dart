@@ -29,12 +29,11 @@ class LangoBeiApp extends StatelessWidget {
       listenable: state,
       builder: (context, _) {
         final s = state.settings;
-        final seed = seedForPreset(presetById(s.themePreset));
         return MaterialApp(
           title: 'LangoBei',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light, seed),
-          darkTheme: buildTheme(Brightness.dark, seed),
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          darkTheme: buildTheme(Brightness.dark, defaultSeedColor),
           themeMode: switch (s.themeMode) {
             ThemeModeSetting.system => ThemeMode.system,
             ThemeModeSetting.light => ThemeMode.light,

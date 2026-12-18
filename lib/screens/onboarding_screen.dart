@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../models/word.dart';
-import '../widgets/bank_option.dart';
 import '../widgets/year_wheel.dart';
 import '../motion.dart';
 import '../theme.dart';
@@ -164,37 +163,79 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   // ---------------- 第 2 页：选词库 ----------------
   Widget _bankPage(ThemeData theme) {
+    final scheme = theme.colorScheme;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('选一个词库',
-              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: scheme.primary)),
           const SizedBox(height: 6),
           Text('之后可以在「更多」里随时切换，已经背过的词不会丢',
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 22),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 18),
+
+          // 两套高考词库：用带图标的卡片明确「二选一」，选中态更醒目
+          Text('高考词库',
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
           for (final bank in const [kBankCore, kBankExt]) ...[
-            BankOption(
+            _OnboardingBankCard(
               title: bankTitle(bank),
               subtitle: bankSubtitle(bank),
+              icon: bank == kBankCore ? Icons.flag_rounded : Icons.rocket_launch_rounded,
               selected: _bank == bank,
               onTap: () => setState(() => _bank = bank),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
           ],
-          // 还没开放、先占位
-          for (final planned in kPlannedBanks) ...[
-            BankOption(
-              title: planned.title,
-              subtitle: planned.subtitle,
-              selected: false,
-              disabled: true,
-              onTap: () {},
+
+          const SizedBox(height: 14),
+          // 之后的词库：做成一条折叠提示，不抢初始选择的主次
+          Text('以后的词库',
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
             ),
-            const SizedBox(height: 12),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final planned in kPlannedBanks) ...[
+                  Row(
+                    children: [
+                      Icon(Icons.lock_outline_rounded, size: 16, color: scheme.outline),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              planned.title,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant),
+                            ),
+                            Text(
+                              planned.subtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TagChip('敬请期待'),
+                    ],
+                  ),
+                  if (planned != kPlannedBanks.last) const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -275,6 +316,87 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 引导页的词库卡片：比 BankOption 更有引导感——图标 + 选中勾 + 明确的选中描边
+class _OnboardingBankCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _OnboardingBankCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: title,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: Motion.fade,
+          curve: Motion.standard,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: selected
+                ? scheme.primary.withValues(alpha: 0.10)
+                : scheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? scheme.primary : scheme.outlineVariant.withValues(alpha: 0.7),
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: selected ? 0.16 : 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 22, color: scheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                size: 22,
+                color: selected ? scheme.primary : scheme.outlineVariant,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
