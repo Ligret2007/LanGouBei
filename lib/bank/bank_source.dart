@@ -3,26 +3,14 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../models/word.dart';
 import 'word_bank.dart';
 
-/// 词库来源接口。
-///
-/// 一个来源只负责「把一份词库读出来」，不关心存在哪、怎么被选中。
-/// 目前两种实现：随包内置的资源词库、用户导入的文件词库。
-/// 以后要加在线词库或系统分享进来的词库，实现这个接口就行，界面和状态层不用改。
 abstract class WordBankSource {
-  /// 稳定标识，用于持久化「当前选的哪个库」
   String get id;
 
-  /// 不加载单词就能拿到的元信息
   WordBankMeta get meta;
 
-  /// 真正加载（可能较慢，界面要有加载态）
   Future<WordBank> load();
 }
 
-/// 内置词库：从 assets 读。
-///
-/// 高考词库用一个资源文件装 3540 个词，靠 [WordBankMeta.tierFilter]
-/// 拆成「菜鸟（core）」和「大神（全部）」两个库。
 class AssetBankSource implements WordBankSource {
   @override
   final WordBankMeta meta;
@@ -58,7 +46,6 @@ class AssetBankSource implements WordBankSource {
   }
 }
 
-/// 用户导入的词库：内容存在 App 私有目录里，读的时候现取。
 class ImportedBankSource implements WordBankSource {
   @override
   final WordBankMeta meta;
@@ -85,7 +72,6 @@ class ImportedBankSource implements WordBankSource {
   }
 }
 
-/// 内存里的词库：测试注入用，不读文件、不碰原生通道。
 class MemoryBankSource implements WordBankSource {
   @override
   final WordBankMeta meta;

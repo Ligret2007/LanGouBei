@@ -2,15 +2,9 @@ import 'dart:convert';
 
 import '../models/word.dart';
 
-/// 词库文件的格式标识与版本。
-///
-/// 导出的文件都带这两个字段：以后格式升级时能认出「这个文件比 App 新」，
-/// 给出明确提示而不是解析到一半炸掉。
 const String kBankFormat = 'langobei-bank';
 const int kBankFormatVersion = 1;
 
-/// 词库元信息。内置库的元信息来自 `assets/banks/index.json`，
-/// 导入库的元信息来自文件自身（缺省时用文件名兜底）。
 class WordBankMeta {
   final String id;
   final String name;
@@ -19,13 +13,10 @@ class WordBankMeta {
   final String author;
   final String version;
 
-  /// true = 随安装包内置；false = 用户导入
   final bool builtin;
 
-  /// 内置库从哪个资源文件读；导入库为 null
   final String? assetPath;
 
-  /// 只取这个 tier 的词（内置高考词库用它拆成「菜鸟 / 大神」两个库）
   final String? tierFilter;
 
   const WordBankMeta({
@@ -41,7 +32,6 @@ class WordBankMeta {
   });
 }
 
-/// 一个词库 = 元信息 + 单词本体。
 class WordBank {
   final WordBankMeta meta;
   final List<Word> words;
@@ -53,7 +43,6 @@ class WordBank {
   int get wordCount => words.length;
   bool get isEmpty => words.isEmpty;
 
-  /// 各分级词数
   Map<String, int> get levelCounts {
     final counts = <String, int>{for (final l in kLevels) l: 0};
     for (final w in words) {
@@ -75,13 +64,11 @@ class WordBank {
     'words': [for (final w in words) w.toJson()],
   };
 
-  /// 导出用。pretty = true 时带缩进，人也能读。
   String encode({bool pretty = true}) => pretty
       ? const JsonEncoder.withIndent('  ').convert(toJson())
       : jsonEncode(toJson());
 }
 
-/// 词库文件有问题时抛这个，[message] 直接给用户看。
 class BankFormatException implements Exception {
   final String message;
 
@@ -91,7 +78,6 @@ class BankFormatException implements Exception {
   String toString() => message;
 }
 
-/// 解析结果：除了词库本身，还带「哪些地方被宽容处理了」的说明。
 class BankParseResult {
   final WordBank bank;
   final List<String> warnings;
@@ -109,22 +95,12 @@ String? _text(Object? v) {
   return null;
 }
 
-/// 从单词派生一个稳定的 id（导入的文件常常没有 id 字段）
 String deriveWordId(String word) {
   final s = word.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-');
   final trimmed = s.replaceAll(RegExp('^-+|-+\$'), '');
   return trimmed.isEmpty ? word : trimmed;
 }
 
-/// 解析一份词库文件。
-///
-/// 宽容但可解释：
-/// - 没有 `id` 的单词用单词本体派生 id；
-/// - `level` 不认识就按 normal 处理；
-/// - 重复 id、缺少 word 的记录会被跳过，并在 warnings 里说明跳过多少条；
-/// - 缺 `format` 的裸 `{"words": [...]}` 也接受（方便手写词库）。
-///
-/// 真正的错误（不是 JSON、没有 words、格式版本比 App 新）直接抛 [BankFormatException]。
 BankParseResult parseWordBank(
   String raw, {
   required String fallbackId,

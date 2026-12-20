@@ -25,7 +25,6 @@ void main() {
       final storage = MemoryBankStorage();
       final registry = await WordBankRegistry.fromAssets(storage: storage);
 
-      // 两个高考库 + ECDICT 的四个考试词库
       expect(registry.builtins.map((b) => b.id), [
         'core',
         'ext',
@@ -55,7 +54,6 @@ void main() {
       expect(core.words.every((w) => w.tier == 'core'), isTrue);
       expect(core.words.first.word.isNotEmpty, isTrue);
       expect(core.words.first.meaning.isNotEmpty, isTrue);
-      // 菜鸟是大神的子集
       final coreIds = core.words.map((w) => w.id).toSet();
       expect(ext.words.map((w) => w.id).toSet().containsAll(coreIds), isTrue);
     });

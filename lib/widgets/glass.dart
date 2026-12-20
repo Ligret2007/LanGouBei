@@ -3,10 +3,12 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:native_liquid_glass/native_liquid_glass.dart';
+import 'package:liquid_glass_native/liquid_glass_native.dart' as native_glass;
 
 import '../motion.dart';
+import 'hold_light.dart';
+import '../theme.dart' show AppStyle, kActionPrimary, kWarn;
 
-/// 只切换材质，不改变尺寸、交互或路由。原生组件只用于系统警告框。
 bool get kLiquidGlass =>
     defaultTargetPlatform == TargetPlatform.iOS &&
     const bool.fromEnvironment('LANGOBEI_GLASS', defaultValue: true) &&
@@ -44,15 +46,19 @@ Future<String?> showGlassDialog({
       actions: [
         for (final a in actions)
           if (a.destructive)
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-              onPressed: () => Navigator.pop(ctx, a.id),
-              child: Text(a.label),
+            iosHold(
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+                onPressed: () => Navigator.pop(ctx, a.id),
+                child: Text(a.label),
+              ),
             )
           else
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, a.id),
-              child: Text(a.label),
+            iosHold(
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, a.id),
+                child: Text(a.label),
+              ),
             ),
       ],
     ),
@@ -94,7 +100,6 @@ class GlassSheetFrame extends StatelessWidget {
   }
 }
 
-/// 阴影在裁剪之外；磨砂、斜向光泽和边缘高光都限制在同一轮廓内。
 class _Surface extends StatelessWidget {
   const _Surface({
     required this.child,
@@ -163,9 +168,9 @@ class _Surface extends StatelessWidget {
         boxShadow: elevated
             ? [
                 BoxShadow(
-                  color: shade.withValues(alpha: dark ? .23 : .075),
+                  color: shade.withValues(alpha: dark ? .20 : .055),
                   blurRadius: 22,
-                  offset: const Offset(0, 7),
+                  offset: const Offset(0, 5),
                 ),
               ]
             : null,
@@ -210,7 +215,43 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Padding(padding: padding, child: child);
+    final content = SizedBox(
+      width: double.infinity,
+      child: Padding(padding: padding, child: child),
+    );
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final scheme = Theme.of(context).colorScheme;
+      return IosHoldLight(
+        radius: radius,
+        color: tint,
+        card: true,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: elevated
+                ? [
+                    BoxShadow(
+                      color: (tint ?? const Color(0xff16264b)).withValues(
+                        alpha: scheme.brightness == Brightness.dark
+                            ? .23
+                            : .075,
+                      ),
+                      blurRadius: 22,
+                      offset: const Offset(0, 7),
+                    ),
+                  ]
+                : null,
+          ),
+          child: native_glass.LiquidGlassCard(
+            borderRadius: radius,
+            padding: EdgeInsets.zero,
+            tint: tint,
+            onTap: onTap,
+            child: content,
+          ),
+        ),
+      );
+    }
     return _Surface(
       corners: BorderRadius.circular(radius),
       tint: tint,
@@ -225,19 +266,20 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// 使用 Flutter 的按钮语义、焦点和键盘交互，避免滑动时跨平台视图重新合成。
 class GlassAction extends StatefulWidget {
   final Widget child;
   final VoidCallback? onPressed;
   final Color? color;
   final double minHeight;
   final EdgeInsetsGeometry padding;
+  final bool glow;
   const GlassAction({
     super.key,
     required this.child,
     required this.onPressed,
     this.color,
     this.minHeight = 52,
+    this.glow = true,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
   });
 
@@ -247,6 +289,31 @@ class GlassAction extends StatefulWidget {
 
 class _GlassActionState extends State<GlassAction> {
   final _states = WidgetStatesController();
+  Offset _dragOffset = Offset.zero;
+  bool _pointerDown = false;
+
+  void _pointerEvent(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      setState(() {
+        _pointerDown = true;
+        _dragOffset = Offset.zero;
+      });
+    } else if (event is PointerMoveEvent && _pointerDown) {
+      final delta = event.delta;
+      setState(() {
+        _dragOffset = Offset(
+          (_dragOffset.dx + delta.dx * .22).clamp(-8.0, 8.0),
+          (_dragOffset.dy + delta.dy * .22).clamp(-6.0, 6.0),
+        );
+      });
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      setState(() {
+        _pointerDown = false;
+        _dragOffset = Offset.zero;
+      });
+    }
+  }
+
   @override
   void dispose() {
     _states.dispose();
@@ -256,21 +323,82 @@ class _GlassActionState extends State<GlassAction> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    if (kNativeGlassAvailable && widget.onPressed != null) {
+      final ink = dark ? Colors.white : const Color(0xff151820);
+      final tint = widget.color == null
+          ? null
+          : dark
+          ? Color.lerp(widget.color, Colors.black, .28)!
+          : widget.color;
+      return IosHoldLight(
+        color: widget.color,
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: _pointerEvent,
+          onPointerMove: _pointerEvent,
+          onPointerUp: _pointerEvent,
+          onPointerCancel: _pointerEvent,
+          child: AnimatedContainer(
+            duration: Motion.duration(
+              context,
+              _pointerDown ? Motion.press : Motion.settle,
+            ),
+            curve: _pointerDown ? Motion.compress : Motion.overshoot,
+            transform: Matrix4.identity()
+              ..translateByDouble(_dragOffset.dx, _dragOffset.dy, 0, 1),
+            transformAlignment: Alignment.center,
+            child: Semantics(
+              button: true,
+              enabled: true,
+              onTap: widget.onPressed,
+              child: native_glass.LiquidGlassContainer(
+                tint: tint?.withValues(alpha: .43),
+                borderRadius: 100,
+                onPressed: widget.onPressed,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: widget.minHeight),
+                  child: Padding(
+                    padding: widget.padding,
+                    child: Center(
+                      child: DefaultTextStyle.merge(
+                        style: AppStyle.action.copyWith(color: ink),
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: ink),
+                          child: widget.child,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final ink = widget.color == null || widget.color == kActionPrimary
+        ? scheme.primary
+        : Color.lerp(
+            widget.color,
+            dark ? Colors.white : Colors.black,
+            dark
+                ? .36
+                : widget.color == kWarn
+                ? .44
+                : .29,
+          )!;
     final fill = widget.onPressed == null
         ? scheme.surfaceContainerHigh
-        : widget.color;
-    final ink = fill == null
-        ? scheme.primary
-        : fill.computeLuminance() > .28
-        ? const Color(0xff101520)
-        : Colors.white;
-    return ValueListenableBuilder(
+        : widget.color?.withValues(alpha: dark ? .17 : .105);
+    final action = ValueListenableBuilder(
       valueListenable: _states,
       child: _Surface(
         corners: BorderRadius.circular(100),
-        elevated: true,
+        elevated: widget.glow,
         fill: fill,
-        tint: fill,
+        tint: widget.color,
         child: TextButton(
           statesController: _states,
           onPressed: widget.onPressed,
@@ -280,10 +408,7 @@ class _GlassActionState extends State<GlassAction> {
             visualDensity: VisualDensity.standard,
             foregroundColor: ink,
             padding: widget.padding,
-            textStyle: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            textStyle: AppStyle.action,
             shape: const StadiumBorder(),
           ),
           child: widget.child,
@@ -292,12 +417,19 @@ class _GlassActionState extends State<GlassAction> {
       builder: (context, states, child) {
         final down = states.contains(WidgetState.pressed);
         return AnimatedScale(
-          scale: down ? .965 : 1,
-          duration: Motion.duration(context, down ? Motion.press : Motion.fade),
-          curve: down ? Motion.compress : Motion.snap,
+          scale: down ? .95 : 1,
+          duration: Motion.duration(
+            context,
+            down ? Motion.press : Motion.settle,
+          ),
+          curve: down ? Motion.compress : Motion.overshoot,
           child: child,
         );
       },
     );
+    return widget.onPressed == null ||
+            defaultTargetPlatform == TargetPlatform.android
+        ? action
+        : iosHold(action, color: widget.color);
   }
 }

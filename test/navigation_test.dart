@@ -49,6 +49,21 @@ Widget frame(Widget home, {double scale = 1, bool reduce = false}) =>
     );
 
 void main() {
+  testWidgets('知新卡片翻面前后外框位置和尺寸固定', (tester) async {
+    await tester.pumpWidget(frame(Shell(state: example())));
+    await tester.pumpAndSettle();
+    final card = find.descendant(
+      of: find.byType(FlipWordCard),
+      matching: find.byType(GlassCard),
+    );
+    final before = tester.getRect(card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    final after = tester.getRect(card);
+    expect(after.top, closeTo(before.top, 1));
+    expect(after.bottom, closeTo(before.bottom, 1));
+  });
+
   testWidgets('底栏拖动过程中两页拼接，反向移动和取消均可恢复', (tester) async {
     await tester.pumpWidget(frame(Shell(state: example())));
     final anchor = tester.getCenter(tab(0));
@@ -146,6 +161,33 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.byType(GridBackground), findsNothing);
     expect(find.byType(GlassCard), findsWidgets);
+  });
+
+  testWidgets('小屏双倍字号仍能翻卡并滚动到评分按钮', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.reset);
+    final state = example();
+    await tester.pumpWidget(frame(Shell(state: state), scale: 2));
+    await tester.pumpAndSettle();
+    final card = find.byType(FlipWordCard);
+    expect(tester.getSize(card).height, greaterThan(220));
+    final size = tester.getSize(card);
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FlipWordCard>(card).revealed, isTrue);
+    expect(tester.getSize(card), size);
+    final know = find.text('认识');
+    await tester.ensureVisible(know);
+    await tester.pumpAndSettle();
+    expect(know.hitTestable(), findsOneWidget);
+    await tester.tap(know);
+    await tester.pumpAndSettle();
+    expect(state.todayStat.choices, 1);
+    expect(tester.takeException(), isNull);
+    await state.flush();
   });
 
   for (final (size, scale) in [

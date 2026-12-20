@@ -21,7 +21,6 @@ Word wordOf(String id, String word) => Word(
   tier: 'core',
 );
 
-/// 假词典：三四个词，够验证前缀 / 包含 / 变形词三条路径
 DictService fakeDict() {
   final data = <String, String>{
     DictService.manifestAsset: '{"total":3}',

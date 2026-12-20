@@ -1,8 +1,5 @@
 name: iOS 未签名安装包
 
-# 在 GitHub 的 macOS 机器上出未签名的 .ipa：
-# 本机（Windows）没法编译 iOS，这个流程负责编译并留档，
-# 下载后用 Sideloadly / AltStore 用自己的 Apple ID 签名装到 iPhone。
 
 on:
   workflow_dispatch:

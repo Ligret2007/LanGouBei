@@ -15,7 +15,6 @@ void main() {
       const dpr = 2.0;
       final s = PixelSnappingTextScaler(const TextScaler.linear(1.15), 1 / dpr);
 
-      // 像素对齐不应把辅助功能字号往上或往下修改。
       for (final size in [
         10.0,
         11.0,

@@ -78,6 +78,16 @@ void main() {
       expect(DayStat(choices: 4, correct: 3).accuracy, 0.75);
     });
 
+    test('ECDICT 多词性的翻译按词性分组解析', () {
+      final senses = parseWordSenses(r'vt. 放弃，抛弃\nn. 放任，无拘束');
+      expect(senses.map((sense) => sense.partOfSpeech), ['vt.', 'n.']);
+      expect(senses.map((sense) => sense.meaning), ['放弃，抛弃', '放任，无拘束']);
+
+      final inline = parseWordSenses('地址，致辞；vt. 向…致辞，演说', fallbackPos: 'n.');
+      expect(inline.map((sense) => sense.partOfSpeech), ['n.', 'vt.']);
+      expect(inline.map((sense) => sense.meaning), ['地址，致辞', '向…致辞，演说']);
+    });
+
     test('Settings json 往返', () {
       final s = Settings(onboarded: true, bank: 'ext', examYear: 2027);
       final back = Settings.fromJson(s.toJson());
@@ -170,7 +180,6 @@ void main() {
       expect(hue('easy'), inInclusiveRange(120, 170), reason: '绿');
       expect(hue('normal'), inInclusiveRange(40, 60), reason: '黄');
       expect(hue('hard'), inInclusiveRange(20, 40), reason: '橙');
-      // 红色色相在 0 附近，HSV 会回绕成 358 左右，两头都要认
       final red = hue('extra');
       expect(red < 15 || red > 345, isTrue, reason: '红，实际 $red');
     });
@@ -236,6 +245,29 @@ void main() {
       final chip = tester.widget<TagChip>(find.byType(TagChip).first);
       expect(chip.text, 'hard');
       expect(chip.color, kLevelHard);
+    });
+
+    testWidgets('翻面卡片按词性分别显示对应释义', (tester) async {
+      final multiPos = Word(
+        id: 'abandon',
+        word: 'abandon',
+        phonetic: '',
+        pos: '',
+        meaning: r'vt. 放弃，抛弃\nn. 放任，无拘束',
+        level: 'easy',
+        tier: 'core',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: Scaffold(body: FlipWordCard(word: multiPos, revealed: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('vt.'), findsOneWidget);
+      expect(find.text('放弃，抛弃'), findsOneWidget);
+      expect(find.text('n.'), findsOneWidget);
+      expect(find.text('放任，无拘束'), findsOneWidget);
     });
   });
 
@@ -361,7 +393,7 @@ void main() {
       expect(s.bankTotal, 3014);
     });
 
-    testWidgets('引导四页必须逐页点下一步', (tester) async {
+    testWidgets('首次引导展示应用介绍并从选择词库开始', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildTheme(Brightness.light, defaultSeedColor),
@@ -371,10 +403,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('跳过'), findsNothing);
-      expect(find.text('下一步'), findsOneWidget);
+      expect(find.text('懒狗背'), findsOneWidget);
+      expect(find.text('源于一个负责的老师催我背单词\n——Ligret'), findsOneWidget);
+      expect(find.text('无广告，不联网'), findsOneWidget);
+      expect(find.text('代码、词库已开源'), findsOneWidget);
+      expect(find.text('去选词库'), findsOneWidget);
     });
 
-    testWidgets('第二页是两套高考词库，选大神会带上年份走完引导', (tester) async {
+    testWidgets('选词库后自动进入对应步骤，高考词库保存年份', (tester) async {
       final state = AppState();
       await tester.pumpWidget(
         MaterialApp(
@@ -384,11 +420,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('下一步'));
+      await tester.tap(find.text('去选词库'));
       await tester.pumpAndSettle();
       expect(find.text('高考：我是菜鸟'), findsOneWidget);
       expect(find.text('高考：我是大神'), findsOneWidget);
-      // 全部词库都列出来，四级/六级/雅思/考研都可以选
       expect(find.text('四级词汇'), findsOneWidget);
       expect(find.text('六级词汇'), findsOneWidget);
       expect(find.text('雅思词汇'), findsOneWidget);
@@ -397,15 +432,12 @@ void main() {
 
       await tester.tap(find.text('高考：我是大神'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('下一步'));
-      await tester.pumpAndSettle();
 
-      // 第三页：年份滚轮，默认第一年
       expect(find.text('哪一年参加高考？'), findsOneWidget);
       expect(find.byType(ListWheelScrollView), findsOneWidget);
       expect(find.text('2027 年'), findsWidgets);
 
-      await tester.tap(find.text('下一步'));
+      await tester.tap(find.text('确认年份'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('开始背单词'));
       await tester.pumpAndSettle();
@@ -413,6 +445,29 @@ void main() {
       expect(state.settings.onboarded, isTrue);
       expect(state.settings.bank, kBankExt);
       expect(state.settings.examYear, 2027);
+    });
+
+    testWidgets('选择非高考词库会跳过年份页并关闭倒计时', (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, defaultSeedColor),
+          home: OnboardingScreen(state: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('去选词库'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('四级词汇'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('哪一年参加高考？'), findsNothing);
+      expect(find.text('四级词汇'), findsOneWidget);
+      await tester.tap(find.text('开始背单词'));
+      await tester.pumpAndSettle();
+      expect(state.settings.bank, 'cet4');
+      expect(state.settings.examYear, isNull);
+      expect(state.daysToExam, isNull);
     });
 
     testWidgets('年份滚轮能滑到更晚的年份并带进设置', (tester) async {
@@ -425,13 +480,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('下一步'));
+      await tester.tap(find.text('去选词库'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('下一步'));
+      await tester.tap(find.text('高考：我是菜鸟'));
       await tester.pumpAndSettle();
       expect(find.textContaining('距离 2027 年高考'), findsOneWidget);
 
-      // 往上滑 = 往后选，一次拖三个刻度
       await tester.drag(
         find.byType(ListWheelScrollView),
         const Offset(0, -168),
@@ -444,7 +498,7 @@ void main() {
       );
       expect(picked, greaterThan(2027), reason: '滑动之后不该还停在 2027');
 
-      await tester.tap(find.text('下一步'));
+      await tester.tap(find.text('确认年份'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('开始背单词'));
       await tester.pumpAndSettle();
@@ -459,9 +513,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('下一步'));
+      await tester.tap(find.text('去选词库'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('下一步'));
+      await tester.tap(find.text('高考：我是菜鸟'));
       await tester.pumpAndSettle();
 
       final wheel = tester.widget<ListWheelScrollView>(
@@ -494,7 +548,6 @@ void main() {
       tier: tier,
     );
 
-    /// 一套按占比的迷你词库：easy 52 / normal 29 / hard 19（和菜鸟库的比例一致）
     AppState bank() {
       final s = AppState();
       s.settings = Settings(bank: kBankCore, onboarded: true);
@@ -626,7 +679,6 @@ void main() {
   });
 
   group('更多页', () {
-    /// 假词库：不读 assets、不碰原生通道，切库在微任务里就完成
     WordBankRegistry fakeRegistry() {
       WordBankMeta meta(String id, String name, String subtitle) =>
           WordBankMeta(id: id, name: name, subtitle: subtitle, builtin: true);
@@ -668,7 +720,6 @@ void main() {
 
     Future<AppState> pumpMore(WidgetTester tester, {AppState? state}) async {
       final s = state ?? AppState.withRegistry(fakeRegistry());
-      // App 里是外层 Shell 监听状态后重建页面，这里补上同样的监听
       await tester.pumpWidget(
         MaterialApp(
           theme: buildTheme(Brightness.light, defaultSeedColor),
@@ -682,7 +733,6 @@ void main() {
       return s;
     }
 
-    /// 页面比测试视口长，列表懒加载；没构建出来就先滚到它出现
     Future<void> scrollTo(WidgetTester tester, Finder finder) async {
       if (finder.evaluate().isEmpty) {
         await tester.scrollUntilVisible(
@@ -707,7 +757,6 @@ void main() {
       final s = await pumpMore(tester);
       expect(s.settings.bank, kBankCore);
 
-      // 更多页只剩一个「词库」入口；导航行带书本图标，用它唯一定位
       expect(find.text('高考：我是大神'), findsNothing);
       final entry = find.byIcon(Icons.library_books_outlined);
       expect(entry, findsOneWidget);
@@ -796,7 +845,6 @@ void main() {
       final options = tester
           .widgetList<BankOption>(find.byType(BankOption))
           .toList();
-      // fakeRegistry 只注册了两套：二级页要把它名下的词库全列出来
       expect(options.map((o) => o.title).toList(), ['高考：我是菜鸟', '高考：我是大神']);
       expect(options.every((o) => !o.disabled), isTrue);
       expect(find.text('敬请期待'), findsNothing);
@@ -823,7 +871,6 @@ void main() {
       expect(s.settings.examYear, greaterThan(2027));
       expect(find.textContaining('高考年份已改为'), findsOneWidget);
 
-      // 关掉弹窗后列表可能又滚走了，滚回来再看这一行
       await scrollTo(tester, find.text('高考年份'));
       expect(find.text('${s.settings.examYear} 年'), findsOneWidget);
       expect(find.text('未设置'), findsNothing);
@@ -880,8 +927,6 @@ void main() {
       return s;
     }
 
-    /// 按钮在长页面下半部分，测试视口装不下；列表是懒加载的，
-    /// 所以还没构建出来时要先滚到它出现为止
     Future<void> tapButton(WidgetTester tester, String label) async {
       final finder = find.text(label);
       if (finder.evaluate().isEmpty) {

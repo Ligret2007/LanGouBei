@@ -2,27 +2,48 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'models/word.dart';
+import 'widgets/hold_light.dart';
 
 const Color kAccent = Color(0xFFFF8A3D);
+const Color kActionPrimary = Color(0xFF535D98);
 const Color kGood = Color(0xFF30A46C);
 const Color kWarn = Color(0xFFF5A524);
 const Color kBad = Color(0xFFE5484D);
 
-/// 词库分级配色：easy 绿 / normal 黄 / hard 橙 / extra 红
 const Color kLevelEasy = Color(0xFF2FA36B);
 const Color kLevelNormal = Color(0xFFD9A400);
 const Color kLevelHard = Color(0xFFF07C1E);
 const Color kLevelExtra = Color(0xFFE5484D);
 
-// 深色下用更亮的一档，避免压在暗底上看不清
 const Color kLevelEasyDark = Color(0xFF4CC38A);
 const Color kLevelNormalDark = Color(0xFFE9C24B);
 const Color kLevelHardDark = Color(0xFFFF9E4D);
 const Color kLevelExtraDark = Color(0xFFFF6B70);
 
-/// 内容区最大宽度：竖屏手机用不到，平板/折叠屏上把内容收成一条竖屏宽度的中轴，
-/// 不做横屏布局，也不会把行宽拉到读起来累的程度
 const double kMaxContentWidth = 560;
+
+abstract final class AppStyle {
+  static const gutter = 20.0;
+  static const cardRadius = 24.0;
+  static const itemRadius = 18.0;
+  static const pageTitle = TextStyle(
+    fontSize: 25,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.55,
+    height: 1.25,
+  );
+  static const subTitle = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.3,
+    height: 1.3,
+  );
+  static const action = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: .1,
+  );
+}
 
 Color levelColor(String level, Brightness brightness) {
   final dark = brightness == Brightness.dark;
@@ -35,7 +56,6 @@ Color levelColor(String level, Brightness brightness) {
   };
 }
 
-/// 由 HSL 得到种子色；预设色值都用 HSL 描述，以后要加自定义取色可以直接复用
 Color seedColorFrom(double hue, double saturation, double lightness) {
   return HSLColor.fromAHSL(
     1,
@@ -45,15 +65,13 @@ Color seedColorFrom(double hue, double saturation, double lightness) {
   ).toColor();
 }
 
-/// 主色固定：不再提供「主题色」切换
 Color get defaultSeedColor =>
     seedColorFrom(kBaseHue, kBaseSaturation, kBaseLightness);
 
-/// 中性表面色：跟主题色无关，白色部分永远保持白
 const Color kLightScaffold = Color(0xFFF3F4F6);
 const Color kLightSurface = Colors.white;
 const Color kLightOnSurface = Color(0xFF1B1C1F);
-const Color kLightOnSurfaceVariant = Color(0xFF6C6E75);
+const Color kLightOnSurfaceVariant = Color(0xFF60646F);
 const Color kLightSurfaceLow = Color(0xFFFAFAFB);
 const Color kLightSurfaceHigh = Color(0xFFF0F1F3);
 const Color kLightOutline = Color(0xFFD6D8DE);
@@ -66,14 +84,11 @@ const Color kDarkSurfaceLow = Color(0xFF141518);
 const Color kDarkSurfaceHigh = Color(0xFF232428);
 const Color kDarkOutline = Color(0xFF3A3C42);
 
-/// 中性灰种子：只用来生成"不带色"的表面与文字色
 const Color kNeutralSeed = Color(0xFF7C7D82);
 
-/// 表面色一律走中性色，只有 primary / secondary 这些"醒目位"用主题色
 ThemeData buildTheme(Brightness brightness, Color seed) {
   final isDark = brightness == Brightness.dark;
 
-  // 拿主题色生成强调色，拿中性灰生成底色
   final accent = ColorScheme.fromSeed(
     seedColor: seed,
     brightness: brightness,
@@ -87,7 +102,6 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
   final surface = isDark ? kDarkSurface : kLightSurface;
 
   final scheme = neutral.copyWith(
-    // —— 醒目位：跟着主题色走 ——
     primary: accent.primary,
     onPrimary: accent.onPrimary,
     primaryContainer: accent.primaryContainer,
@@ -97,7 +111,6 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
     onTertiary: accent.onTertiary,
     secondary: kAccent,
     onSecondary: Colors.white,
-    // —— 表面与文字：固定中性，白色永远是白 ——
     surface: surface,
     onSurface: isDark ? kDarkOnSurface : kLightOnSurface,
     onSurfaceVariant: isDark ? kDarkOnSurfaceVariant : kLightOnSurfaceVariant,
@@ -118,6 +131,22 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
 
   return ThemeData(
     colorScheme: scheme,
+    textTheme: const TextTheme(
+      headlineSmall: AppStyle.pageTitle,
+      bodyMedium: TextStyle(height: 1.45),
+      labelMedium: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        letterSpacing: .1,
+      ),
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: scheme.onSurface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      textStyle: TextStyle(color: scheme.surface, fontSize: 13),
+    ),
     scaffoldBackgroundColor: isDark ? kDarkScaffold : kLightScaffold,
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -127,17 +156,13 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
       systemOverlayStyle: isDark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
-      titleTextStyle: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: scheme.primary,
-      ),
+      titleTextStyle: AppStyle.subTitle.copyWith(color: scheme.primary),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: AppStyle.action,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -166,7 +191,15 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
         );
       }),
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: scheme.onSurface,
+      contentTextStyle: TextStyle(
+        color: scheme.surface,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
     sliderTheme: SliderThemeData(
       activeTrackColor: scheme.primary,
@@ -181,13 +214,11 @@ ThemeData buildTheme(Brightness brightness, Color seed) {
   );
 }
 
-/// 音标统一成 /xxx/：词库里的数据有的自带斜杠，有的没有，直接套模板会出现 //xxx//
 String formatPhonetic(String phonetic) {
   final t = phonetic.trim().replaceAll(RegExp(r'^/+|/+$'), '');
   return t.isEmpty ? '' : '/$t/';
 }
 
-/// 统一圆角卡片
 class SurfaceCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -206,44 +237,44 @@ class SurfaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    // 阴影用主题色轻染：纯黑阴影在浅色底上发灰，主题色阴影更像光的颜色，
-    // 也更不容易在纯白卡片周围留下脏边（白色本身始终保持纯白）
     final shadowTint = Color.alphaBlend(
-      theme.colorScheme.primary.withValues(alpha: dark ? 0.06 : 0.05),
-      Colors.black.withValues(alpha: dark ? 0.30 : 0.05),
+      theme.colorScheme.primary.withValues(alpha: dark ? 0.025 : 0.018),
+      Colors.black.withValues(alpha: dark ? 0.22 : 0.036),
     );
-    final card = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: dark
-              ? theme.colorScheme.outlineVariant.withValues(alpha: 0.35)
-              : Colors.white,
-          width: dark ? 1 : 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: shadowTint,
-            blurRadius: 22,
-            offset: const Offset(0, 8),
+    final card = iosHold(
+      Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color ?? theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppStyle.cardRadius),
+          border: Border.all(
+            color: dark
+                ? theme.colorScheme.outlineVariant.withValues(alpha: 0.35)
+                : Colors.white,
+            width: dark ? 1 : 0.8,
           ),
-        ],
+          boxShadow: [
+            BoxShadow(
+              color: shadowTint,
+              blurRadius: 22,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: child,
       ),
-      child: child,
+      radius: AppStyle.cardRadius,
+      card: true,
     );
     if (onTap == null) return card;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppStyle.cardRadius),
       child: card,
     );
   }
 }
 
-/// 细网格背景：衬托玻璃卡片的材质。画在页面内容后面，不拦截触摸。
-/// 跟随深浅色主题；浅色下线条极淡（约 4% 黑），深色下约 6% 白。
 class GridBackground extends StatelessWidget {
   final Widget child;
 
@@ -254,7 +285,7 @@ class GridBackground extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final line = (dark ? Colors.white : Colors.black).withValues(
-      alpha: dark ? 0.07 : 0.045,
+      alpha: dark ? 0.052 : 0.035,
     );
     return Stack(
       fit: StackFit.expand,
@@ -264,7 +295,7 @@ class GridBackground extends StatelessWidget {
             painter: _GridPainter(
               color: line,
               accent: theme.colorScheme.primary.withValues(
-                alpha: dark ? 0.08 : 0.055,
+                alpha: dark ? 0.068 : 0.045,
               ),
             ),
           ),
@@ -294,7 +325,6 @@ class _GridPainter extends CustomPainter {
       ..strokeWidth = 0.9
       ..isAntiAlias = false;
 
-    // 细线每 28 一档；每 4 档（112）画一条稍亮的强调线，像坐标纸
     var i = 0;
     for (double x = 0; x <= size.width; x += _step) {
       canvas.drawLine(
@@ -320,12 +350,10 @@ class _GridPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.accent != accent;
 }
 
-/// 小标签
 class TagChip extends StatelessWidget {
   final String text;
   final Color? color;
 
-  /// 底色浓度；分级标签用得更实一点，让颜色一眼能认出来
   final double strength;
 
   const TagChip(this.text, {super.key, this.color, this.strength = 0.10});

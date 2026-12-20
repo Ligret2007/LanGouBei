@@ -10,7 +10,6 @@ class TabDestination {
   final IconData activeIcon;
 }
 
-/// 底栏外框不参与转场。坐标从每一格的中心计起，供页面和指示块共同使用。
 class GlassTabBar extends StatefulWidget {
   const GlassTabBar({
     super.key,
@@ -104,9 +103,7 @@ class _GlassTabBarState extends State<GlassTabBar> {
                         0.0,
                         cell * (p < count - 1 - p ? p : count - 1 - p),
                       );
-                      final liquid =
-                          kLiquidGlass && !MediaQuery.highContrastOf(context);
-                      return Stack(
+                      final content = Stack(
                         fit: StackFit.expand,
                         children: [
                           PositionedDirectional(
@@ -118,25 +115,13 @@ class _GlassTabBarState extends State<GlassTabBar> {
                               key: const ValueKey('tab-lens'),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(40),
-                                color: liquid ? null : scheme.primaryContainer,
-                                gradient: liquid
-                                    ? LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          scheme.primary.withValues(alpha: .21),
-                                          scheme.primary.withValues(alpha: .09),
-                                        ],
-                                      )
-                                    : null,
-                                border: liquid
-                                    ? Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: .52,
-                                        ),
-                                        width: .8,
-                                      )
-                                    : null,
+                                color: Color.lerp(
+                                  scheme.surface,
+                                  scheme.primary,
+                                  scheme.brightness == Brightness.dark
+                                      ? .22
+                                      : .13,
+                                ),
                               ),
                             ),
                           ),
@@ -167,6 +152,7 @@ class _GlassTabBarState extends State<GlassTabBar> {
                           ),
                         ],
                       );
+                      return content;
                     },
                   ),
                 );
@@ -200,9 +186,6 @@ class _Destination extends StatelessWidget {
       scheme.primary,
       emphasis,
     )!;
-    // Only the outer dock detector performs pointer selection. Attribute the
-    // whole tab cell to the ancestor Semantics above rather than letting the
-    // InkWell's smaller visual rectangle swallow physical taps.
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -214,10 +197,10 @@ class _Destination extends StatelessWidget {
           children: [
             Icon(
               selected ? item.activeIcon : item.icon,
-              size: 22 + emphasis * 2,
+              size: 21 + emphasis * 3,
               color: color,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Flexible(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -229,7 +212,7 @@ class _Destination extends StatelessWidget {
                     height: 1.22,
                     fontSize: fontSize,
                     color: color,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                   ),
                 ),
               ),

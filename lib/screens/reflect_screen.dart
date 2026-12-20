@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../widgets/hold_light.dart';
 import '../models/word.dart';
-import '../widgets/card_switch.dart';
-import '../widgets/glass.dart';
+import '../widgets/rating_ribbon.dart';
 import '../theme.dart';
 import '../widgets/flip_card.dart';
 
-/// 反思：只练错题本里的词，认得出来就移出
 class ReflectScreen extends StatefulWidget {
   final AppState state;
 
@@ -44,7 +43,6 @@ class ReflectScreenState extends State<ReflectScreen> {
     _shownAt = DateTime.now();
   }
 
-  /// 切回这个 tab 时调用：错题本变了就重建队列，避免显示已经被移出的卡片
   void refreshIfStale() {
     final stale = _queue.isEmpty
         ? _state.wrongCount > 0
@@ -121,7 +119,12 @@ class ReflectScreenState extends State<ReflectScreen> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, compact ? 4 : 10, 20, 0),
+      padding: EdgeInsets.fromLTRB(
+        AppStyle.gutter,
+        compact ? 4 : 10,
+        AppStyle.gutter,
+        0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -129,8 +132,7 @@ class ReflectScreenState extends State<ReflectScreen> {
             children: [
               Text(
                 '反思',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+                style: AppStyle.pageTitle.copyWith(
                   color: theme.colorScheme.primary,
                 ),
               ),
@@ -158,13 +160,13 @@ class ReflectScreenState extends State<ReflectScreen> {
           ),
           SizedBox(height: compact ? 5 : 9),
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: _queue.isEmpty
                   ? 0
                   : (_index + (_finished ? 1 : 0)) / _queue.length,
               minHeight: 4,
-              backgroundColor: kWarn.withValues(alpha: 0.14),
+              backgroundColor: kWarn.withValues(alpha: 0.10),
               valueColor: const AlwaysStoppedAnimation(kWarn),
             ),
           ),
@@ -176,86 +178,48 @@ class ReflectScreenState extends State<ReflectScreen> {
   Widget _cardArea(ThemeData theme, {required bool compact}) {
     final item = _queue[_index];
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: constraints.maxWidth < 360 ? 12 : 20,
-          vertical: compact ? 6 : 12,
-        ),
-        child: GestureDetector(
-          onTap: _reveal,
-          behavior: HitTestBehavior.opaque,
+      builder: (context, constraints) {
+        final horizontal = constraints.maxWidth < 360 ? 12.0 : 20.0;
+        final vertical = compact ? 6.0 : 12.0;
+        final cardHeight = (constraints.maxHeight - vertical * 2)
+            .clamp(0.0, 280.0)
+            .toDouble();
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontal,
+            vertical: vertical,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 620),
-              child: CardSwitch(
+              child: SizedBox(
+                width: double.infinity,
+                height: cardHeight,
                 child: FlipWordCard(
-                  key: ValueKey('r-${item.word.id}-$_index'),
                   word: item.word,
                   revealed: _revealed,
                   isReview: true,
                   compact: compact,
                   textScale: MediaQuery.textScalerOf(context).scale(1),
+                  onTap: _reveal,
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _options({required bool compact}) {
-    if (!_revealed) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-        child: SizedBox(
-          width: double.infinity,
-          child: GlassAction(
-            onPressed: _reveal,
-            child: const Text('点击卡片 / 显示释义'),
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, compact ? 2 : 4),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final gap = constraints.maxWidth < 320 ? 6.0 : 10.0;
-          final width = (constraints.maxWidth - gap) / 2;
-          return Row(
-            children: [
-              SizedBox(
-                width: width,
-                child: GlassAction(
-                  color: kBad,
-                  onPressed: () => _answer(Rating.unknown),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
-                  ),
-                  child: const Text('不认识'),
-                ),
-              ),
-              SizedBox(width: gap),
-              SizedBox(
-                width: width,
-                child: GlassAction(
-                  color: kGood,
-                  onPressed: () => _answer(Rating.know),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
-                  ),
-                  child: const Text('认识'),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  Widget _options({required bool compact}) => Padding(
+    padding: EdgeInsets.fromLTRB(12, 0, 12, compact ? 2 : 4),
+    child: RatingRibbon(
+      revealed: _revealed,
+      review: true,
+      onReveal: _reveal,
+      onRate: _answer,
+    ),
+  );
 
   Widget _finishedView(ThemeData theme) {
     final empty = _queue.isEmpty;
@@ -270,7 +234,7 @@ class ReflectScreenState extends State<ReflectScreen> {
               height: 88,
               decoration: BoxDecoration(
                 color: (empty ? theme.colorScheme.primary : kGood).withValues(
-                  alpha: 0.14,
+                  alpha: 0.10,
                 ),
                 shape: BoxShape.circle,
               ),
@@ -299,10 +263,12 @@ class ReflectScreenState extends State<ReflectScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => setState(_regenerate),
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('再刷一轮'),
+            iosHold(
+              FilledButton.icon(
+                onPressed: () => setState(_regenerate),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('再刷一轮'),
+              ),
             ),
           ],
         ),

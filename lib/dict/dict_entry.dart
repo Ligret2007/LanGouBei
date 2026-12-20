@@ -3,11 +3,6 @@ import 'dart:math' as math;
 import '../bank/word_bank.dart';
 import '../models/word.dart';
 
-/// 一条 ECDICT 词条。
-///
-/// 字段名为了省体积在 JSON 里做了缩写（见 tool/build_dict.py）：
-/// w=word / t=translation / p=phonetic / o=pos / g=tags / c=collins / x=oxford
-/// f=frq / b=bnc / e=exchange
 class DictEntry {
   final String word;
   final String translation;
@@ -46,14 +41,12 @@ class DictEntry {
     tags: ((j['g'] as List?) ?? const []).map((e) => e as String).toList(),
   );
 
-  /// 词频名次：两个语料库取靠前的那个，没有就排到最后
   int get rank {
     final f = frq > 0 ? frq : 1 << 30;
     final b = bnc > 0 ? bnc : 1 << 30;
     return math.min(f, b);
   }
 
-  /// 和词库里的 easy / normal / hard / extra 对齐，错题本和词库共用配色
   String get level {
     if (tags.contains('gk') || tags.contains('zk')) return 'easy';
     final r = rank;
@@ -63,7 +56,6 @@ class DictEntry {
     return 'extra';
   }
 
-  /// 考试标签转成中文短标，界面上当小胶囊用
   List<String> get tagLabels {
     final out = <String>[];
     for (final t in tags) {
@@ -83,7 +75,6 @@ class DictEntry {
     return out;
   }
 
-  /// 词形变化拆成「过去式: xxx」这样的可读行
   List<({String label, String form})> get forms {
     if (exchange.isEmpty) return const [];
     final out = <({String label, String form})>[];
@@ -110,7 +101,6 @@ class DictEntry {
     return out;
   }
 
-  /// 转成词库里的 Word，加入错题本 / 学习时用
   Word toWord() => Word(
     id: dictWordId(word),
     word: word,
@@ -122,5 +112,4 @@ class DictEntry {
   );
 }
 
-/// 词条 id：和词库里算出来的 id 一致，这样同一个词跨词库、跨查词都是同一条记录
 String dictWordId(String word) => deriveWordId(word);

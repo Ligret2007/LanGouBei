@@ -2,11 +2,8 @@ import 'dart:convert';
 
 import 'dict_entry.dart';
 
-/// 字典资源加载器：正式环境从 assets 读，测试里换成内存数据
 typedef DictAssetLoader = Future<String?> Function(String asset);
 
-/// 一次搜索命中的结果。[viaForm] 不为空表示用户搜的是变形词（gave），
-/// 命中的是它的原形（give）。
 class DictHit {
   final DictEntry entry;
   final String? viaForm;
@@ -14,7 +11,6 @@ class DictHit {
   const DictHit(this.entry, {this.viaForm});
 }
 
-/// 内置词典：按首字母分片，用哪片加载哪片，搜一个字母不会把整个词典读进内存。
 class DictService {
   DictService({required this.loader});
 
@@ -30,7 +26,6 @@ class DictService {
   int _total = 0;
   bool _manifestLoaded = false;
 
-  /// 词典总词条数（manifest 里的），没加载出来是 0
   int get total => _total;
 
   bool get ready => _manifestLoaded;
@@ -84,7 +79,6 @@ class DictService {
     }();
   }
 
-  /// 精确查一个词；查不到再看它是不是某个词的变形
   Future<DictHit?> lookup(String word) async {
     final q = word.trim().toLowerCase();
     if (q.isEmpty) return null;
@@ -102,7 +96,6 @@ class DictService {
     return null;
   }
 
-  /// 全部词条（把所有分片拼起来）。只在「前缀没结果要找包含」时才用，代价是一次全量解析。
   Future<List<DictEntry>> _allEntries() {
     return _allFuture ??= () async {
       final out = <DictEntry>[];
@@ -114,7 +107,6 @@ class DictService {
     }();
   }
 
-  /// 输入联想：先按前缀，前缀没结果再认变形词、退化成「包含」。
   Future<List<DictHit>> suggest(String query, {int limit = 40}) async {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return const [];
@@ -134,7 +126,6 @@ class DictService {
       return [for (final e in prefix.take(limit)) DictHit(e)];
     }
 
-    // 前缀没结果：先看是不是变形词（gave / children），再退化成包含匹配
     final hits = <DictHit>[];
     final base = (await _forms())[q];
     if (base != null) {
@@ -151,6 +142,5 @@ class DictService {
     return hits;
   }
 
-  /// 首字母导航用：这个字母下有多少词条（没加载的返回 -1）
   Future<int> countOf(String letter) async => (await _shard(letter)).length;
 }

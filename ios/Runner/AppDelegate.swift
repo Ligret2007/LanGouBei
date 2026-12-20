@@ -4,7 +4,6 @@ import UniformTypeIdentifiers
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  /// 文件选择器要等用户操作，结果回来之前先把代理和 Dart 侧回调存着
   private var pendingPicker: PickerDelegate?
 
   override func application(
@@ -23,10 +22,7 @@ import UniformTypeIdentifiers
     }
   }
 
-  // MARK: - langobei/export
 
-  /// 对应 Android 侧的「写下载目录 / 拉起分享面板」。
-  /// iOS 没有公共「下载」目录，改成把文件交给系统保存面板，用户自己选存到「文件」App 的哪里。
   private func registerExportChannel(_ messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "langobei/export", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
@@ -74,7 +70,6 @@ import UniformTypeIdentifiers
       }
       let controller = UIActivityViewController(activityItems: [text], applicationActivities: nil)
       controller.setValue(subject, forKey: "subject")
-      // iPad 上必须给 popover 一个锚点，否则直接崩
       if let popover = controller.popoverPresentationController {
         popover.sourceView = host.view
         popover.sourceRect = CGRect(
@@ -89,9 +84,7 @@ import UniformTypeIdentifiers
     }
   }
 
-  // MARK: - langobei/bank
 
-  /// 词库文件放在 Application Support/banks/ 下：不需要任何权限，卸载即清除。
   private func registerBankChannel(_ messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "langobei/bank", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
@@ -197,8 +190,6 @@ import UniformTypeIdentifiers
     try content.write(to: url, atomically: true, encoding: .utf8)
   }
 
-  /// 拉起系统「文件」选择器挑一个词库；取消返回 null。
-  /// asCopy: true 会把选中的文件复制到 App 沙盒，省掉 security-scoped 授权的麻烦。
   private func pickBankFile(result: @escaping FlutterResult) {
     DispatchQueue.main.async {
       guard self.pendingPicker == nil else {
@@ -232,7 +223,6 @@ import UniformTypeIdentifiers
     }
   }
 
-  // MARK: - 工具
 
   private func topViewController() -> UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -246,7 +236,6 @@ import UniformTypeIdentifiers
   }
 }
 
-/// 「文件」选择器的回调只准来一次，取消和选中不能都触发。
 private final class PickerDelegate: NSObject, UIDocumentPickerDelegate {
   private let completion: (URL?) -> Void
   private var finished = false

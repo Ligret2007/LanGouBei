@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../models/word.dart';
+import 'package:flutter/services.dart';
+import 'package:native_liquid_glass/native_liquid_glass.dart' as apple;
 
-/// 滚动式年份选择：中间高亮，上下露出相邻年份。
-/// 引导页和「更多 → 修改高考年份」共用。
+import '../models/word.dart';
+import 'glass.dart';
+import 'intro_space.dart';
+
 class YearWheel extends StatelessWidget {
   final FixedExtentScrollController controller;
   final int value;
@@ -21,6 +24,16 @@ class YearWheel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (kLiquidGlass) {
+      final station = context
+          .dependOnInheritedWidgetOfExactType<FlightStation>();
+      return _YearLens(
+        value: value,
+        onChanged: onChanged,
+        flat: station?.flat ?? true,
+        opacity: station?.glass ?? 1,
+      );
+    }
     final years = kExamYears;
     final textSize = MediaQuery.textScalerOf(context)
         .scale(theme.textTheme.headlineSmall?.fontSize ?? 24);
@@ -32,7 +45,6 @@ class YearWheel extends StatelessWidget {
       height: extent * (compact ? 3 : 4),
       child: Stack(
         children: [
-          // 中间那条高亮带
           Center(
             child: Container(
               height: extent,
@@ -86,6 +98,86 @@ class YearWheel extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _YearLens extends StatelessWidget {
+  const _YearLens({
+    required this.value,
+    required this.onChanged,
+    required this.flat,
+    required this.opacity,
+  });
+  final int value;
+  final ValueChanged<int> onChanged;
+  final bool flat;
+  final double opacity;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '$value 年',
+            style: TextStyle(
+              fontSize: 42,
+              height: 1.25,
+              letterSpacing: -1.1,
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 74,
+          child: !flat
+              ? null
+              : Center(
+                  child: Opacity(
+                    opacity: opacity,
+                    child: apple.LiquidGlassSlider(
+                      height: 54,
+                      min: kExamYearMin.toDouble(),
+                      max: kExamYearMax.toDouble(),
+                      step: 1,
+                      value: value.toDouble(),
+                      color: scheme.primary,
+                      onChanged: (v) {
+                        final next = clampExamYear(v.round());
+                        if (next == value) return;
+                        HapticFeedback.selectionClick();
+                        onChanged(next);
+                      },
+                    ),
+                  ),
+                ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final y in [kExamYearMin, kExamYearMax])
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$y',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

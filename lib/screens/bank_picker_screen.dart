@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../app_state.dart';
+import '../widgets/hold_light.dart';
+import '../theme.dart';
 import '../bank/bank_registry.dart';
 import '../bank/bank_storage.dart';
 import '../bank/word_bank.dart';
@@ -11,7 +13,6 @@ import '../export_service.dart';
 import '../widgets/bank_option.dart';
 import '../widgets/glass.dart';
 
-/// 「更多 → 词库」的二级页：列出全部可用词库，可切换、导入、导出、删除。
 class BankPickerScreen extends StatefulWidget {
   final AppState state;
 
@@ -37,7 +38,7 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
+                  padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final compact =
@@ -45,24 +46,29 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
                           MediaQuery.textScalerOf(context).scale(1) > 1.3;
                       return Row(
                         children: [
-                          IconButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            tooltip: '返回',
+                          iosHold(
+                            IconButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              tooltip: '返回',
+                            ),
                           ),
                           Text(
                             '词库',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 20,
-                              color: theme.colorScheme.primary,
+                            style: AppStyle.subTitle.copyWith(
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                           const Spacer(),
-                          TextButton.icon(
-                            onPressed: () => _importBank(context),
-                            icon: const Icon(Icons.file_open_rounded, size: 18),
-                            label: Text(compact ? '导入' : '导入词库'),
+                          iosHold(
+                            TextButton.icon(
+                              onPressed: () => _importBank(context),
+                              icon: const Icon(
+                                Icons.file_open_rounded,
+                                size: 18,
+                              ),
+                              label: Text(compact ? '导入' : '导入词库'),
+                            ),
                           ),
                         ],
                       );
@@ -84,14 +90,16 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
                           subtitle: bank.detail,
                           selected: active?.id == bank.id,
                           onTap: () => _switchBank(context, bank),
-                          trailing: IconButton(
-                            visualDensity: VisualDensity.compact,
-                            tooltip: '导出或删除',
-                            icon: const Icon(
-                              Icons.more_horiz_rounded,
-                              size: 20,
+                          trailing: iosHold(
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: '导出或删除',
+                              icon: const Icon(
+                                Icons.more_horiz_rounded,
+                                size: 20,
+                              ),
+                              onPressed: () => _bankActions(context, bank),
                             ),
-                            onPressed: () => _bankActions(context, bank),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -102,7 +110,7 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
                             ? '导入的词库存在 App 里，随时能切回来'
                             : '已导入 ${state.importedBanks.length} 个词库',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.outline,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -116,7 +124,6 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     );
   }
 
-  /// 切换词库：换完提示一句，已经背过的词仍然是背过的
   Future<void> _switchBank(BuildContext context, BankSummary bank) async {
     if (state.activeBank?.id == bank.id) return;
     final before = state.bankTotal;
@@ -129,7 +136,6 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     _toast(context, '已切到「${bank.name}」$tail，知新会按新词库重新排队');
   }
 
-  /// 导入词库：问一下从文件还是粘贴
   Future<void> _importBank(BuildContext context) async {
     final mode = await showModalBottomSheet<String>(
       context: context,
@@ -141,17 +147,23 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: const Icon(Icons.folder_open_rounded),
-                title: const Text('从文件选择'),
-                subtitle: const Text('选一个 .json 词库文件'),
-                onTap: () => Navigator.pop(sheet, 'file'),
+              iosHold(
+                ListTile(
+                  leading: const Icon(Icons.folder_open_rounded),
+                  title: const Text('从文件选择'),
+                  subtitle: const Text('选一个 .json 词库文件'),
+                  onTap: () => Navigator.pop(sheet, 'file'),
+                ),
+                radius: 16,
               ),
-              ListTile(
-                leading: const Icon(Icons.content_paste_rounded),
-                title: const Text('粘贴 JSON'),
-                subtitle: const Text('把词库文本直接贴进来'),
-                onTap: () => Navigator.pop(sheet, 'paste'),
+              iosHold(
+                ListTile(
+                  leading: const Icon(Icons.content_paste_rounded),
+                  title: const Text('粘贴 JSON'),
+                  subtitle: const Text('把词库文本直接贴进来'),
+                  onTap: () => Navigator.pop(sheet, 'paste'),
+                ),
+                radius: 16,
               ),
               const SizedBox(height: 8),
             ],
@@ -213,7 +225,6 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
-  /// 词库的更多操作：导出成文件 / 复制 JSON / 删除（仅导入库）
   Future<void> _bankActions(BuildContext context, BankSummary bank) async {
     final scheme = Theme.of(context).colorScheme;
     final action = await showModalBottomSheet<String>(
@@ -226,33 +237,48 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                title: Text(
-                  bank.name,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+              iosHold(
+                ListTile(
+                  title: Text(
+                    bank.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(bank.detail),
                 ),
-                subtitle: Text(bank.detail),
+                radius: 16,
               ),
               const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.save_alt_rounded),
-                title: const Text('导出为文件'),
-                subtitle: const Text('存到系统「下载」目录'),
-                onTap: () => Navigator.pop(sheet, 'file'),
+              iosHold(
+                ListTile(
+                  leading: const Icon(Icons.save_alt_rounded),
+                  title: const Text('导出为文件'),
+                  subtitle: const Text('存到系统「下载」目录'),
+                  onTap: () => Navigator.pop(sheet, 'file'),
+                ),
+                radius: 16,
               ),
-              ListTile(
-                leading: const Icon(Icons.content_copy_rounded),
-                title: const Text('复制 JSON'),
-                onTap: () => Navigator.pop(sheet, 'copy'),
+              iosHold(
+                ListTile(
+                  leading: const Icon(Icons.content_copy_rounded),
+                  title: const Text('复制 JSON'),
+                  onTap: () => Navigator.pop(sheet, 'copy'),
+                ),
+                radius: 16,
               ),
               if (!bank.builtin)
-                ListTile(
-                  leading: Icon(
-                    Icons.delete_outline_rounded,
-                    color: scheme.error,
+                iosHold(
+                  ListTile(
+                    leading: Icon(
+                      Icons.delete_outline_rounded,
+                      color: scheme.error,
+                    ),
+                    title: Text(
+                      '删除这个词库',
+                      style: TextStyle(color: scheme.error),
+                    ),
+                    onTap: () => Navigator.pop(sheet, 'delete'),
                   ),
-                  title: Text('删除这个词库', style: TextStyle(color: scheme.error)),
-                  onTap: () => Navigator.pop(sheet, 'delete'),
+                  radius: 16,
                 ),
               const SizedBox(height: 8),
             ],
@@ -313,7 +339,6 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
     }
   }
 
-  /// 跑可能有点慢的异步任务：盖一层不可点的遮罩挡住连点。
   Future<T> _busy<T>(BuildContext context, Future<T> Function() task) async {
     final overlay = Overlay.of(context, rootOverlay: true);
     final entry = OverlayEntry(
@@ -352,7 +377,6 @@ class _BankPickerScreenState extends State<BankPickerScreen> {
   }
 }
 
-/// 粘贴词库 JSON 的弹窗：需要输入框，原生 alert 放不了，所以用 Flutter 的玻璃样式 Dialog。
 class _PasteBankDialog extends StatefulWidget {
   const _PasteBankDialog();
 
@@ -409,31 +433,39 @@ class _PasteBankDialogState extends State<_PasteBankDialog> {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('取消'),
+                      iosHold(
+                        OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('取消'),
+                        ),
                       ),
-                      FilledButton(
-                        onPressed: () =>
-                            Navigator.pop(context, _controller.text),
-                        child: const Text('导入'),
+                      iosHold(
+                        FilledButton(
+                          onPressed: () =>
+                              Navigator.pop(context, _controller.text),
+                          child: const Text('导入'),
+                        ),
                       ),
                     ],
                   )
                 : Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('取消'),
+                        child: iosHold(
+                          OutlinedButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('取消'),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: FilledButton(
-                          onPressed: () =>
-                              Navigator.pop(context, _controller.text),
-                          child: const Text('导入'),
+                        child: iosHold(
+                          FilledButton(
+                            onPressed: () =>
+                                Navigator.pop(context, _controller.text),
+                            child: const Text('导入'),
+                          ),
                         ),
                       ),
                     ],
@@ -445,7 +477,9 @@ class _PasteBankDialogState extends State<_PasteBankDialog> {
 
     if (!kNativeGlassAvailable) {
       return Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppStyle.cardRadius),
+        ),
         child: content,
       );
     }

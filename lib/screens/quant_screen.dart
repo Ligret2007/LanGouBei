@@ -5,7 +5,6 @@ import '../models/word.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 
-/// 量化：倒计时、连续天数、正确率、掌握度、错题数、七天柱状图。
 class QuantScreen extends StatelessWidget {
   final AppState state;
 
@@ -29,15 +28,11 @@ class QuantScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        child: _StatsScroll(
           children: [
             Text(
               '量化',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.primary,
-              ),
+              style: AppStyle.pageTitle.copyWith(color: scheme.primary),
             ),
             const SizedBox(height: 4),
             Text('把进度看得见，才不容易半途而废', style: secondary),
@@ -101,9 +96,9 @@ class QuantScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   LinearProgressIndicator(
                     value: state.masteredRatio,
-                    minHeight: 10,
+                    minHeight: 8,
                     borderRadius: BorderRadius.circular(8),
-                    backgroundColor: scheme.primary.withValues(alpha: 0.10),
+                    backgroundColor: scheme.primary.withValues(alpha: 0.075),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -138,6 +133,25 @@ class QuantScreen extends StatelessWidget {
   }
 }
 
+class _StatsScroll extends StatelessWidget {
+  const _StatsScroll({required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    const padding = EdgeInsets.fromLTRB(20, 12, 20, 28);
+    if (Theme.of(context).platform != TargetPlatform.iOS) {
+      return ListView(padding: padding, children: children);
+    }
+    return SingleChildScrollView(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+}
+
 class _Countdown extends StatelessWidget {
   final AppState state;
 
@@ -151,11 +165,12 @@ class _Countdown extends StatelessWidget {
     final label = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final streak = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: kAccent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppStyle.itemRadius),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -176,6 +191,33 @@ class _Countdown extends StatelessWidget {
         ],
       ),
     );
+    if (!state.usesGaokaoCountdown) {
+      return SizedBox(
+        height: (112 * textScale).clamp(112, 240).toDouble(),
+        child: GlassCard(
+          child: SizedBox.expand(
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.local_fire_department_rounded,
+                  color: kAccent,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Text('连续学习', style: label),
+                const Spacer(),
+                Text(
+                  '${state.streak} 天',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final countdown = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -193,6 +235,7 @@ class _Countdown extends StatelessWidget {
                   '$days',
                   style: theme.textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.w800,
+                    letterSpacing: -.55,
                     color: scheme.primary,
                   ),
                 ),
@@ -212,28 +255,40 @@ class _Countdown extends StatelessWidget {
           Text('${state.settings.examYear} 年 6 月 7 日', style: label),
       ],
     );
-    return GlassCard(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth <
-              MediaQuery.textScalerOf(context).scale(16) * 15) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [countdown, const SizedBox(height: 14), streak],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(flex: 3, child: countdown),
-              const SizedBox(width: 10),
-              Flexible(
-                flex: 2,
-                child: Align(alignment: Alignment.centerRight, child: streak),
-              ),
-            ],
-          );
-        },
-      ),
+    return LayoutBuilder(
+      builder: (context, outerConstraints) {
+        final vertical =
+            outerConstraints.maxWidth <
+            MediaQuery.textScalerOf(context).scale(16) * 15;
+        final cardHeight = vertical
+            ? (260 * textScale).clamp(260, 520).toDouble()
+            : (152 * textScale).clamp(152, 300).toDouble();
+        return SizedBox(
+          height: cardHeight,
+          child: GlassCard(
+            child: SizedBox.expand(
+              child: vertical
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [countdown, const SizedBox(height: 14), streak],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(flex: 3, child: countdown),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          flex: 2,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: streak,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -280,6 +335,7 @@ class _MetricCard extends StatelessWidget {
             value,
             style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
+              letterSpacing: -.55,
             ),
           ),
           const SizedBox(height: 2),
@@ -295,7 +351,6 @@ class _MetricCard extends StatelessWidget {
   }
 }
 
-/// 七列放不下日期或计数时改画横条，不缩小用户设置的字号。
 class _WeekChart extends StatelessWidget {
   final List<MapEntry<String, DayStat>> recent;
 
@@ -353,7 +408,7 @@ class _WeekChart extends StatelessWidget {
                   minHeight: 8,
                   color: color,
                   borderRadius: BorderRadius.circular(6),
-                  backgroundColor: scheme.primary.withValues(alpha: 0.08),
+                  backgroundColor: scheme.primary.withValues(alpha: 0.065),
                 ),
               ],
             );
@@ -364,7 +419,7 @@ class _WeekChart extends StatelessWidget {
                 count,
                 const SizedBox(height: 5),
                 Container(
-                  width: 18,
+                  width: 16,
                   height: 100 * ratio + 4,
                   decoration: BoxDecoration(
                     color: color,

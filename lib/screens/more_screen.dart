@@ -6,9 +6,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../app_state.dart';
+import '../widgets/hold_light.dart';
 import '../export_service.dart';
 import '../models/word.dart';
 import '../widgets/glass.dart';
+import '../widgets/book_mark.dart';
 import '../widgets/year_wheel.dart';
 import '../theme.dart';
 import 'bank_picker_screen.dart';
@@ -16,7 +18,6 @@ import 'search_screen.dart';
 import 'wrong_book_screen.dart';
 import '../version.dart';
 
-/// 编辑高考年份的底部弹窗内容：标题 + 年份滚轮 + 取消/保存
 class _ExamYearPicker extends StatefulWidget {
   final FixedExtentScrollController controller;
   final int picked;
@@ -69,29 +70,37 @@ class _ExamYearPickerState extends State<_ExamYearPicker> {
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        OutlinedButton(
-                          onPressed: widget.onCancel,
-                          child: const Text('取消'),
+                        iosHold(
+                          OutlinedButton(
+                            onPressed: widget.onCancel,
+                            child: const Text('取消'),
+                          ),
                         ),
-                        FilledButton(
-                          onPressed: widget.onSave,
-                          child: const Text('保存'),
+                        iosHold(
+                          FilledButton(
+                            onPressed: widget.onSave,
+                            child: const Text('保存'),
+                          ),
                         ),
                       ],
                     )
                   : Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton(
-                            onPressed: widget.onCancel,
-                            child: const Text('取消'),
+                          child: iosHold(
+                            OutlinedButton(
+                              onPressed: widget.onCancel,
+                              child: const Text('取消'),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: FilledButton(
-                            onPressed: widget.onSave,
-                            child: const Text('保存'),
+                          child: iosHold(
+                            FilledButton(
+                              onPressed: widget.onSave,
+                              child: const Text('保存'),
+                            ),
                           ),
                         ),
                       ],
@@ -104,7 +113,6 @@ class _ExamYearPickerState extends State<_ExamYearPicker> {
   }
 }
 
-/// 更多：外观（深浅色）、当前设置、重置入口
 class MoreScreen extends StatelessWidget {
   final AppState state;
 
@@ -135,15 +143,12 @@ class MoreScreen extends StatelessWidget {
               children: [
                 Text(
                   '更多',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  style: AppStyle.pageTitle.copyWith(
                     color: theme.colorScheme.primary,
-                    fontSize: 20,
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // ---------------- 外观 ----------------
                 SurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,34 +179,39 @@ class MoreScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
-                        child: SegmentedButton<ThemeModeSetting>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(
-                              value: ThemeModeSetting.system,
-                              label: Text('跟随系统'),
-                              icon: Icon(
-                                Icons.brightness_auto_outlined,
-                                size: 16,
+                        child: iosHold(
+                          SegmentedButton<ThemeModeSetting>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(
+                                value: ThemeModeSetting.system,
+                                label: Text('跟随系统'),
+                                icon: Icon(
+                                  Icons.brightness_auto_outlined,
+                                  size: 16,
+                                ),
+                              ),
+                              ButtonSegment(
+                                value: ThemeModeSetting.light,
+                                label: Text('浅色'),
+                                icon: Icon(Icons.light_mode_outlined, size: 16),
+                              ),
+                              ButtonSegment(
+                                value: ThemeModeSetting.dark,
+                                label: Text('深色'),
+                                icon: Icon(Icons.dark_mode_outlined, size: 16),
+                              ),
+                            ],
+                            selected: {s.themeMode},
+                            onSelectionChanged: (v) =>
+                                state.setThemeMode(v.first),
+                            style: SegmentedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            ButtonSegment(
-                              value: ThemeModeSetting.light,
-                              label: Text('浅色'),
-                              icon: Icon(Icons.light_mode_outlined, size: 16),
-                            ),
-                            ButtonSegment(
-                              value: ThemeModeSetting.dark,
-                              label: Text('深色'),
-                              icon: Icon(Icons.dark_mode_outlined, size: 16),
-                            ),
-                          ],
-                          selected: {s.themeMode},
-                          onSelectionChanged: (v) =>
-                              state.setThemeMode(v.first),
-                          style: SegmentedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            textStyle: const TextStyle(fontSize: 12),
                           ),
                         ),
                       ),
@@ -210,7 +220,6 @@ class MoreScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // ---------------- 词库入口（点进去是二级页） ----------------
                 SurfaceCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
@@ -230,7 +239,6 @@ class MoreScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // ---------------- 当前设置 ----------------
                 SurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,13 +252,14 @@ class MoreScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       _row(theme, '词库', state.activeBank?.name ?? '—'),
                       _row(theme, '词数', '${state.bankTotal} 词'),
-                      _editableRow(
-                        context,
-                        theme,
-                        '高考年份',
-                        s.examYear == null ? '未设置' : '${s.examYear} 年',
-                        () => _editExamYear(context),
-                      ),
+                      if (state.usesGaokaoCountdown)
+                        _editableRow(
+                          context,
+                          theme,
+                          '高考年份',
+                          s.examYear == null ? '未设置' : '${s.examYear} 年',
+                          () => _editExamYear(context),
+                        ),
                       const SizedBox(height: 12),
                       Text(
                         '分级',
@@ -276,7 +285,6 @@ class MoreScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // ---------------- 数据导出 ----------------
                 SurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,24 +303,28 @@ class MoreScreen extends StatelessWidget {
                               MediaQuery.textScalerOf(context).scale(1) > 1.35;
                           final exportButton = SizedBox(
                             width: stacked ? double.infinity : null,
-                            child: FilledButton.icon(
-                              onPressed: () => _export(context),
-                              icon: const Icon(
-                                Icons.save_alt_rounded,
-                                size: 18,
+                            child: iosHold(
+                              FilledButton.icon(
+                                onPressed: () => _export(context),
+                                icon: const Icon(
+                                  Icons.save_alt_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('导出为文件'),
                               ),
-                              label: const Text('导出为文件'),
                             ),
                           );
                           final copyButton = SizedBox(
                             width: stacked ? double.infinity : null,
-                            child: OutlinedButton.icon(
-                              onPressed: () => _copyJson(context),
-                              icon: const Icon(
-                                Icons.copy_all_rounded,
-                                size: 18,
+                            child: iosHold(
+                              OutlinedButton.icon(
+                                onPressed: () => _copyJson(context),
+                                icon: const Icon(
+                                  Icons.copy_all_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('复制 JSON'),
                               ),
-                              label: const Text('复制 JSON'),
                             ),
                           );
                           return stacked
@@ -336,13 +348,18 @@ class MoreScreen extends StatelessWidget {
                       ),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => _shareJson(context),
-                          icon: const Icon(Icons.ios_share_rounded, size: 16),
-                          label: const Text('分享文本'),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            textStyle: const TextStyle(fontSize: 12),
+                        child: iosHold(
+                          TextButton.icon(
+                            onPressed: () => _shareJson(context),
+                            icon: const Icon(Icons.ios_share_rounded, size: 16),
+                            label: const Text('分享文本'),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -371,7 +388,7 @@ class MoreScreen extends StatelessWidget {
                       Divider(
                         height: 1,
                         color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: 0.35,
+                          alpha: 0.68,
                         ),
                       ),
                       _navRow(
@@ -414,21 +431,7 @@ class MoreScreen extends StatelessWidget {
                           const _Diagnostics(),
                         ],
                       );
-                      final icon = Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.12,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          Icons.auto_stories_rounded,
-                          size: 22,
-                          color: theme.colorScheme.primary,
-                        ),
-                      );
+                      const icon = BookMark(size: 44);
                       if (vertical) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,17 +477,19 @@ class MoreScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _confirmReset(context),
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    label: const Text(
-                      '清空进度，重新走一遍引导',
-                      textAlign: TextAlign.center,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
+                  child: iosHold(
+                    OutlinedButton.icon(
+                      onPressed: () => _confirmReset(context),
+                      icon: const Icon(Icons.restart_alt_rounded),
+                      label: const Text(
+                        '清空进度，重新走一遍引导',
+                        textAlign: TextAlign.center,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
                       ),
                     ),
                   ),
@@ -509,41 +514,44 @@ class MoreScreen extends StatelessWidget {
       label: '$label，$detail',
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    detail,
-                    textAlign: TextAlign.end,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+        child: iosHold(
+          InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppStyle.itemRadius),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: theme.colorScheme.primary),
+                  const SizedBox(width: 12),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      detail,
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ),
+          radius: 16,
         ),
       ),
     );
@@ -572,7 +580,6 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  /// 可点的一行：右边带个「改」的箭头，点开弹年份滚轮
   Widget _editableRow(
     BuildContext context,
     ThemeData theme,
@@ -580,70 +587,72 @@ class MoreScreen extends StatelessWidget {
     String value,
     VoidCallback onTap,
   ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-          final stacked = constraints.maxWidth < 300 || scale > 1.35;
-          final valueWidget = Text(
-            value,
-            textAlign: TextAlign.end,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+    return iosHold(
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final stacked = constraints.maxWidth < 300 || scale > 1.35;
+            final valueWidget = Text(
+              value,
+              textAlign: TextAlign.end,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.primary,
+              ),
+            );
+            final editIcon = Icon(
+              Icons.edit_rounded,
+              size: 15,
               color: theme.colorScheme.primary,
-            ),
-          );
-          final editIcon = Icon(
-            Icons.edit_rounded,
-            size: 15,
-            color: theme.colorScheme.primary,
-          );
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: stacked
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+            );
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: stacked
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          valueWidget,
-                          const SizedBox(width: 4),
-                          editIcon,
-                        ],
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Text(
-                        label,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            valueWidget,
+                            const SizedBox(width: 4),
+                            editIcon,
+                          ],
                         ),
-                      ),
-                      const Spacer(),
-                      valueWidget,
-                      const SizedBox(width: 4),
-                      editIcon,
-                    ],
-                  ),
-          );
-        },
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Text(
+                          label,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const Spacer(),
+                        valueWidget,
+                        const SizedBox(width: 4),
+                        editIcon,
+                      ],
+                    ),
+            );
+          },
+        ),
       ),
+      radius: 16,
     );
   }
 
-  /// 改高考年份：底部弹出同一个滚轮
   Future<void> _editExamYear(BuildContext context) async {
     var picked = clampExamYear(state.settings.examYear);
     final controller = FixedExtentScrollController(
@@ -686,7 +695,6 @@ class MoreScreen extends StatelessWidget {
       );
   }
 
-  /// 导出成文件，落到系统「下载」目录
   Future<void> _export(BuildContext context) async {
     final r = await ExportService.exportToFile(state);
     if (!context.mounted) return;
@@ -694,17 +702,24 @@ class MoreScreen extends StatelessWidget {
       _toast(context, '导出失败：${r.message}');
       return;
     }
+    final copyKey = GlobalKey();
     _toast(
       context,
       '已导出到 ${r.message}',
       action: SnackBarAction(
+        key: copyKey,
         label: '复制路径',
-        onPressed: () => Clipboard.setData(ClipboardData(text: r.message)),
+        onPressed: () {
+          final target = copyKey.currentContext;
+          if (target != null) {
+            iosTapPulse(target);
+          }
+          Clipboard.setData(ClipboardData(text: r.message));
+        },
       ),
     );
   }
 
-  /// 复制整份 JSON 到剪贴板：没有文件系统权限的场合也能用
   Future<void> _copyJson(BuildContext context) async {
     await ExportService.copyToClipboard(state);
     if (!context.mounted) return;
@@ -732,10 +747,6 @@ class MoreScreen extends StatelessWidget {
   }
 }
 
-/// 「关于」里的诊断行：屏幕物理像素、像素比、字号缩放、最近实测帧率。
-///
-/// 帧率用相邻帧的 vsync 间隔算，反映的是屏幕真正给了多少帧；
-/// 高刷屏上应该看到 ~120，如果只有 ~60，说明系统把这 App 限到了 60Hz。
 class _Diagnostics extends StatefulWidget {
   const _Diagnostics();
 
@@ -768,7 +779,6 @@ class _DiagnosticsState extends State<_Diagnostics> {
       final us = t.timestampInMicroseconds(FramePhase.vsyncStart);
       if (_lastVsyncUs != 0) {
         final d = us - _lastVsyncUs;
-        // 丢掉异常间隔（刚从后台回来、或者卡了一大下）
         if (d > 1000 && d < 100000) {
           _intervalTotalUs += d;
           if (d > _maxIntervalUs) _maxIntervalUs = d;
@@ -785,7 +795,6 @@ class _DiagnosticsState extends State<_Diagnostics> {
       _maxIntervalUs = 0;
       final fps = avg <= 0 ? 0.0 : (1000000 / avg).clamp(0.0, 240.0);
       final minFps = worst <= 0 ? 0.0 : (1000000 / worst).clamp(0.0, 240.0);
-      // 只有明显变化才刷新，否则稳定后每一帧都在重建
       if (mounted &&
           ((fps - _fps).abs() >= 1 || (minFps - _fpsMin).abs() >= 1)) {
         setState(() {
@@ -810,15 +819,9 @@ class _DiagnosticsState extends State<_Diagnostics> {
       '屏幕 $w×$h @${dpr.toStringAsFixed(2)} · 字号 ${scale.toStringAsFixed(2)}× · '
       '~$fpsText fps（最低 $minText）',
       style: theme.textTheme.labelSmall?.copyWith(
-        color: theme.colorScheme.outline,
-        fontSize: 10,
+        color: theme.colorScheme.onSurfaceVariant,
+        fontSize: 11,
       ),
     );
   }
 }
-
-/// 粘贴词库 JSON 的对话框。
-///
-/// 单独做成 StatefulWidget 是为了让 TextEditingController 跟着对话框自己的生命周期走：
-/// 之前放在外面、showDialog 一返回就 dispose，退场动画还在重建 TextField 时会碰已销毁的
-/// controller，整页直接变成 Flutter 的红屏。

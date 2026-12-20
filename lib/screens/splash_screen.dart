@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../widgets/book_mark.dart';
 
-/// 打开软件时的加载页：显示高考倒计时
 class SplashScreen extends StatefulWidget {
   final AppState state;
 
@@ -16,6 +16,31 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
+  static const _intro = Motion.splash;
+
+  Widget _stage(double begin, double end, Widget child, {bool logo = false}) {
+    final time = _c.drive(CurveTween(curve: Interval(begin, end)));
+    final progress = time.drive(CurveTween(curve: Motion.standard));
+    return FadeTransition(
+      opacity: progress,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset(0, logo ? .16 : .24),
+          end: Offset.zero,
+        ).animate(progress),
+        child: logo
+            ? ScaleTransition(
+                scale: Tween<double>(
+                  begin: .68,
+                  end: 1,
+                ).chain(CurveTween(curve: Motion.overshoot)).animate(time),
+                child: child,
+              )
+            : child,
+      ),
+    );
+  }
+
   late final AnimationController _c;
   bool _disableAnimations = false;
   bool _hasReadMotionPreference = false;
@@ -23,10 +48,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    // MediaQuery is inherited and must not be read in initState. Start at the
-    // animation's final frame; didChangeDependencies applies the real duration
-    // before the first frame, respecting reduced motion on initial startup.
-    _c = AnimationController(vsync: this, duration: Motion.splash, value: 1);
+    _c = AnimationController(vsync: this, duration: _intro, value: 1);
   }
 
   @override
@@ -48,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen>
     final isInitialPreference = !_hasReadMotionPreference;
     _hasReadMotionPreference = true;
     _disableAnimations = disabled;
-    _c.duration = Motion.duration(context, Motion.splash);
+    _c.duration = Motion.duration(context, _intro);
 
     if (disabled) {
       _c.value = 1;
@@ -72,6 +94,7 @@ class _SplashScreenState extends State<SplashScreen>
     final compact = MediaQuery.sizeOf(context).height < 680;
     return Scaffold(
       body: Container(
+        width: double.infinity,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -85,7 +108,7 @@ class _SplashScreenState extends State<SplashScreen>
         ),
         child: SafeArea(
           child: FadeTransition(
-            opacity: CurvedAnimation(parent: _c, curve: Motion.standard),
+            opacity: _c.drive(CurveTween(curve: const Interval(0, .28))),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final small =
@@ -96,118 +119,137 @@ class _SplashScreenState extends State<SplashScreen>
                   primary: false,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
+                      minWidth: constraints.maxWidth,
                       minHeight: constraints.maxHeight,
                     ),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         SizedBox(height: small ? 20 : 48),
-                        ScaleTransition(
-                          scale: Tween<double>(begin: 0.85, end: 1).animate(
-                            CurvedAnimation(
-                              parent: _c,
-                              curve: Motion.overshoot,
-                            ),
-                          ),
-                          child: Container(
-                            width: small ? 68 : 84,
-                            height: small ? 68 : 84,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            child: Icon(
-                              Icons.auto_stories_rounded,
-                              color: Colors.white,
-                              size: small ? 36 : 44,
-                            ),
-                          ),
+                        _stage(
+                          .08,
+                          .60,
+                          BookMark(size: small ? 72 : 88),
+                          logo: true,
                         ),
                         SizedBox(height: small ? 12 : 20),
-                        Text(
-                          'LangoBei',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: theme.colorScheme.primary,
+                        _stage(
+                          .28,
+                          .73,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'LangoBei',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          '把单词变成你的',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        SizedBox(height: small ? 20 : 40),
-                        if (days != null) ...[
+                        _stage(
+                          .4,
+                          .8,
                           Text(
-                            '距离高考仅有',
-                            style: theme.textTheme.titleMedium?.copyWith(
+                            '把单词变成你的',
+                            style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                        ),
+                        SizedBox(height: small ? 20 : 40),
+                        _stage(
+                          .55,
+                          1,
+                          Column(
+                            children: [
+                              if (days != null) ...[
+                                Text(
+                                  '距离高考仅有',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.baseline,
+                                    textBaseline: TextBaseline.alphabetic,
+                                    children: [
+                                      Text(
+                                        '$days',
+                                        style:
+                                            (small
+                                                    ? theme
+                                                          .textTheme
+                                                          .displayMedium
+                                                    : theme
+                                                          .textTheme
+                                                          .displayLarge)
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w800,
+                                                  color:
+                                                      theme.colorScheme.primary,
+                                                  height: 1,
+                                                ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '天',
+                                        style: theme.textTheme.headlineSmall
+                                            ?.copyWith(
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '${widget.state.settings.examYear} 年 6 月 7 日',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ] else
+                                Text(
+                                  '今天也要背单词',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: small ? 20 : 48),
+                        _stage(
+                          .65,
+                          1,
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
                               children: [
-                                Text(
-                                  '$days',
-                                  style:
-                                      (small
-                                              ? theme.textTheme.displayMedium
-                                              : theme.textTheme.displayLarge)
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                            color: theme.colorScheme.primary,
-                                            height: 1,
-                                          ),
+                                Icon(
+                                  Icons.favorite_rounded,
+                                  size: 12,
+                                  color: kAccent.withValues(alpha: 0.9),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 6),
                                 Text(
-                                  '天',
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(
-                                        color: theme.colorScheme.primary,
-                                      ),
+                                  '——高三生 Ligret',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Text(
-                            '${widget.state.settings.examYear} 年 6 月 7 日',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ] else
-                          Text(
-                            '今天也要背单词',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        SizedBox(height: small ? 20 : 48),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.favorite_rounded,
-                              size: 12,
-                              color: kAccent.withValues(alpha: 0.9),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '——高三生 Ligret',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                          ],
                         ),
                         SizedBox(height: small ? 12 : 24),
                       ],

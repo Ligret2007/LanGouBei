@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-/// 用户从文件管理器挑出来的一个词库文件
 class PickedBankFile {
   final String name;
   final String content;
@@ -8,33 +7,21 @@ class PickedBankFile {
   const PickedBankFile(this.name, this.content);
 }
 
-/// 词库持久化接口。
-///
-/// 抽出来有两个用处：测试里换成内存实现；以后换存储方式（文档目录、云同步）
-/// 只改这一层，注册表和界面都不用动。
 abstract class BankStorage {
-  /// 已导入词库的 id 列表
   Future<List<String>> listImported();
 
-  /// 读某个导入词库的原始 JSON；不存在返回 null
   Future<String?> read(String id);
 
-  /// 写入或覆盖
   Future<void> write(String id, String json);
 
-  /// 删除；不存在也算成功
   Future<void> delete(String id);
 
-  /// 导入库的索引（只有元信息，启动时读这个就能列出词库，不用读全部单词）
   Future<String?> readIndex();
   Future<void> writeIndex(String json);
 
-  /// 让用户从系统文件管理器挑一个词库文件；取消返回 null
   Future<PickedBankFile?> pickFile();
 }
 
-/// Android 实现：文件放在 App 私有目录 `files/banks/` 下，
-/// 走 MainActivity 的 MethodChannel（不引第三方插件）。
 class PlatformBankStorage implements BankStorage {
   static const MethodChannel _channel = MethodChannel('langobei/bank');
 
@@ -89,7 +76,6 @@ class PlatformBankStorage implements BankStorage {
   }
 }
 
-/// 测试用：全部放内存里
 class MemoryBankStorage implements BankStorage {
   final Map<String, String> banks = {};
   String? index;

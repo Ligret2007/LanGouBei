@@ -9,11 +9,11 @@ import 'screens/shell.dart';
 import 'screens/splash_screen.dart';
 import 'theme.dart';
 import 'widgets/glass.dart';
+import 'widgets/home_arrival.dart';
 import 'motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // 只做竖屏：转屏会让背单词的视线流被打断，也不存在横屏布局
   await SystemChrome.setPreferredOrientations(const [
     DeviceOrientation.portraitUp,
   ]);
@@ -53,7 +53,6 @@ class LangoBeiApp extends StatelessWidget {
                 child: child ?? const SizedBox.shrink(),
               ),
             );
-            // 字号吸附到整设备像素；内容区收在竖屏宽度内（平板横放也不会变成横屏布局）
             return CrispPixels(
               child: ColoredBox(
                 color: Theme.of(context).scaffoldBackgroundColor,
@@ -69,7 +68,6 @@ class LangoBeiApp extends StatelessWidget {
   }
 }
 
-/// 决定先给引导页、倒计时加载页，还是主界面
 class RootGate extends StatefulWidget {
   final AppState state;
 
@@ -122,6 +120,6 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
     }
 
     if (!_splashDone) return SplashScreen(state: state);
-    return Shell(state: state);
+    return HomeArrival(child: Shell(state: state));
   }
 }

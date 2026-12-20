@@ -1,7 +1,7 @@
 name: langobei
-description: "LangoBei —— 面向高考英语的背单词 App"
+description: "懒狗背 LangoBei · 离线背单词与查词"
 publish_to: 'none'
-version: 2.1.0+7
+version: 3.0.0+8
 
 environment:
   sdk: ^3.13.5
@@ -12,6 +12,7 @@ dependencies:
   shared_preferences: ^2.3.2
   cupertino_icons: ^1.0.8
   native_liquid_glass: ^0.3.2
+  liquid_glass_native: ^0.3.1
 
 dev_dependencies:
   flutter_test:
@@ -21,6 +22,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/book.png
     - assets/words_gaokao.json
     - assets/banks/
     - assets/dict/

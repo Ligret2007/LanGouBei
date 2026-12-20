@@ -6,14 +6,11 @@ import 'bank_source.dart';
 import 'bank_storage.dart';
 import 'word_bank.dart';
 
-/// 内置词库清单。新增一个随包词库只要在这里加一条，不用改 Dart 代码。
 const String kBankManifestAsset = 'assets/banks/index.json';
 
-/// 界面用的词库摘要：不加载单词就能显示名字、词数
 class BankSummary {
   final WordBankMeta meta;
 
-  /// 词数（内置库来自清单，导入库来自索引）
   final int wordCount;
 
   const BankSummary({required this.meta, required this.wordCount});
@@ -22,13 +19,10 @@ class BankSummary {
   String get name => meta.name;
   bool get builtin => meta.builtin;
 
-  /// 「3014 词 · 基础到进阶，覆盖高考高频」
   String get detail {
     final count = wordCount > 0 ? '$wordCount 词' : '';
     final sub = meta.subtitle.trim();
     if (count.isEmpty) return sub;
-    // 有的清单把词数已经写进 subtitle（"3849 词 · 四级大纲词…"），
-    // 拼起来会变成 "3849 词 · 3849 词 · …"，这里去掉重复。
     if (sub.isEmpty) return count;
     if (sub.startsWith(count)) {
       final rest = sub
@@ -40,17 +34,11 @@ class BankSummary {
   }
 }
 
-/// 词库注册表：把「内置」和「用户导入」两类来源合成一份对界面呈现的列表，
-/// 并负责导入、删除时的落盘。
-///
-/// 启动时只读两个小文件（资源清单 + 导入索引），不会把所有词库都解析一遍；
-/// 只有真正切到某个库时才加载它的单词。
 class WordBankRegistry {
   final BankStorage storage;
   final List<BankSummary> builtins;
   final Map<String, BankSummary> _imported = {};
 
-  /// 测试注入用：给某些 id 指定现成的来源，绕开资源文件
   final Map<String, WordBankSource> sources;
 
   WordBankRegistry({
@@ -59,7 +47,6 @@ class WordBankRegistry {
     this.sources = const {},
   });
 
-  /// 从 assets/banks/index.json 建注册表，并读入已导入词库的索引
   static Future<WordBankRegistry> fromAssets({
     BankStorage storage = const PlatformBankStorage(),
   }) async {
@@ -93,7 +80,6 @@ class WordBankRegistry {
     return registry;
   }
 
-  /// 重读导入库索引（索引坏了就当作没有导入库，不影响内置库）
   Future<void> reloadIndex() async {
     _imported.clear();
     final raw = await storage.readIndex();
@@ -121,7 +107,6 @@ class WordBankRegistry {
     }
   }
 
-  /// 全部词库：内置在前，导入的按导入顺序
   List<BankSummary> get all => [...builtins, ..._imported.values];
 
   List<BankSummary> get imported => _imported.values.toList();
@@ -133,7 +118,6 @@ class WordBankRegistry {
     return null;
   }
 
-  /// 取加载器；id 不存在返回 null
   WordBankSource? sourceOf(String id) {
     final injected = sources[id];
     if (injected != null) return injected;
@@ -146,9 +130,6 @@ class WordBankRegistry {
     );
   }
 
-  /// 导入一份词库文本（从文件或粘贴）。成功后已落盘并更新索引。
-  ///
-  /// [filename] 只用来给「没写 id / 没写 name」的文件兜底取名。
   Future<BankParseResult> import(String raw, {String? filename}) async {
     final base = _filenameBase(filename);
     final result = parseWordBank(
@@ -157,7 +138,6 @@ class WordBankRegistry {
       fallbackName: base,
     );
 
-    // id 不能和已有库（含内置库）撞
     var id = _sanitizeId(result.bank.id);
     if (byId(id) != null) id = _uniqueId(id);
 
@@ -179,7 +159,6 @@ class WordBankRegistry {
     return BankParseResult(bank, result.warnings);
   }
 
-  /// 删除导入的词库；内置库不能删
   Future<void> remove(String id) async {
     if (!_imported.containsKey(id)) {
       throw StateError('内置词库不能删除');

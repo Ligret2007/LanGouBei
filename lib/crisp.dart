@@ -1,8 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Round logical layout dimensions to the device-pixel grid without reducing
-/// accessibility text scaling. Text rasterization may land between pixels;
-/// preserving the user's nonlinear TextScaler takes precedence over rounding.
 class CrispPixels extends StatelessWidget {
   final Widget child;
 
@@ -25,8 +22,6 @@ class CrispPixels extends StatelessWidget {
   }
 }
 
-/// Retained for callers that need to normalize a scale without changing it.
-/// The step is ignored intentionally: accessibility scaling must remain exact.
 class PixelSnappingTextScaler extends TextScaler {
   final TextScaler _inner;
   const PixelSnappingTextScaler(this._inner, double step);

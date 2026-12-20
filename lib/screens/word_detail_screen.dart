@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../widgets/hold_light.dart';
 import '../dict/dict_entry.dart';
 import '../theme.dart';
 
-/// 词典词条详情：释义、音标、标签、词形变化，底部是「加入错题本」。
 class WordDetailScreen extends StatelessWidget {
   final AppState state;
   final DictEntry entry;
 
-  /// 用户搜的是变形词时不为空，比如搜 gave 命中 give
   final String? viaForm;
 
   const WordDetailScreen({
@@ -39,16 +38,18 @@ class WordDetailScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: '返回',
+                  iosHold(
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: '返回',
+                    ),
                   ),
                   Expanded(
                     child: Text(
                       '查词',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: AppStyle.subTitle.copyWith(
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -73,6 +74,7 @@ class WordDetailScreen extends StatelessWidget {
                                 entry.word,
                                 style: theme.textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
+                                  letterSpacing: -.35,
                                 ),
                               ),
                             ),
@@ -114,14 +116,14 @@ class WordDetailScreen extends StatelessWidget {
                         const SizedBox(height: 14),
                         for (final s in senses)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.only(bottom: 10),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
                                   margin: const EdgeInsets.only(
-                                    top: 7,
-                                    right: 8,
+                                    top: 10,
+                                    right: 10,
                                   ),
                                   width: 5,
                                   height: 5,
@@ -134,7 +136,7 @@ class WordDetailScreen extends StatelessWidget {
                                   child: Text(
                                     s,
                                     style: theme.textTheme.bodyLarge?.copyWith(
-                                      height: 1.5,
+                                      height: 1.58,
                                     ),
                                   ),
                                 ),
@@ -163,8 +165,8 @@ class WordDetailScreen extends StatelessWidget {
                                     color: theme
                                         .colorScheme
                                         .surfaceContainerHighest
-                                        .withValues(alpha: 0.5),
-                                    borderRadius: BorderRadius.circular(10),
+                                        .withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     '${f.label} ${f.form}',
@@ -185,22 +187,26 @@ class WordDetailScreen extends StatelessWidget {
                       return SizedBox(
                         height: 50,
                         child: inBook
-                            ? OutlinedButton.icon(
-                                onPressed: () =>
-                                    state.removeFromWrongBook(word.id),
-                                icon: const Icon(
-                                  Icons.bookmark_remove_outlined,
-                                  size: 18,
+                            ? iosHold(
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      state.removeFromWrongBook(word.id),
+                                  icon: const Icon(
+                                    Icons.bookmark_remove_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('已在错题本，点一下移出'),
                                 ),
-                                label: const Text('已在错题本，点一下移出'),
                               )
-                            : FilledButton.icon(
-                                onPressed: () => state.addToWrongBook(word),
-                                icon: const Icon(
-                                  Icons.bookmark_add_outlined,
-                                  size: 18,
+                            : iosHold(
+                                FilledButton.icon(
+                                  onPressed: () => state.addToWrongBook(word),
+                                  icon: const Icon(
+                                    Icons.bookmark_add_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('加入错题本'),
                                 ),
-                                label: const Text('加入错题本'),
                               ),
                       );
                     },

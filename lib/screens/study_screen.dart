@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_native/liquid_glass_native.dart' as native_glass;
 
 import '../app_state.dart';
+import '../widgets/hold_light.dart';
+import '../widgets/home_arrival.dart';
 import '../models/word.dart';
-import '../widgets/card_switch.dart';
 import '../widgets/glass.dart';
 import '../theme.dart';
 import '../widgets/flip_card.dart';
+import '../widgets/rating_ribbon.dart';
 import 'search_screen.dart';
 import 'wrong_book_screen.dart';
 
-/// 知新：按队列过词，选「不认识」进错题本；每答 5 个词实时插一张错题卡
 class StudyScreen extends StatefulWidget {
   final AppState state;
 
@@ -84,7 +86,6 @@ class _StudyScreenState extends State<StudyScreen> {
         _sinceReview++;
       }
 
-      // 每 5 个基础词插一张错题；错题本是空的就等下次再试
       if (_reviewWord == null && _sinceReview >= 5) {
         final w = _state.pickWrongBookWord(exclude: _reviewedIds);
         if (w != null) {
@@ -113,6 +114,22 @@ class _StudyScreenState extends State<StudyScreen> {
             final compact =
                 constraints.maxHeight < 620 ||
                 MediaQuery.textScalerOf(context).scale(14) > 18;
+            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            if (!_finished && constraints.maxHeight < 260 + 180 * scale) {
+              return SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _header(theme, compact: compact),
+                    SizedBox(
+                      height: (220 + 58 * scale).clamp(270.0, 440.0),
+                      child: _cardArea(theme, compact: compact),
+                    ),
+                    _options(theme, compact: compact),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              );
+            }
             return Column(
               children: [
                 _header(theme, compact: compact),
@@ -148,55 +165,69 @@ class _StudyScreenState extends State<StudyScreen> {
   Widget _header(ThemeData theme, {required bool compact}) {
     final stat = _state.todayStat;
     final bankName = _state.activeBank?.name ?? bankTitle(_state.settings.bank);
-    final titleStyle = theme.textTheme.headlineSmall?.copyWith(
-      fontWeight: FontWeight.w800,
+    final titleStyle = AppStyle.pageTitle.copyWith(
       color: theme.colorScheme.primary,
     );
     final statsStyle = theme.textTheme.labelMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, compact ? 4 : 10, 20, 0),
+      padding: EdgeInsets.fromLTRB(
+        AppStyle.gutter,
+        compact ? 4 : 10,
+        AppStyle.gutter,
+        0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('知新', style: titleStyle),
+              Arrive(EntryPart.title, child: Text('知新', style: titleStyle)),
               const Spacer(),
-              _GlassSearchButton(onTap: _openSearch),
+              Arrive(
+                EntryPart.search,
+                child: _GlassSearchButton(onTap: _openSearch),
+              ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  bankName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                Text('今日 ${stat.choices} 次', style: statsStyle),
-                InkWell(
-                  onTap: _openWrongBook,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: _MiniStat(
-                      label: '错题本',
-                      value: '${_state.wrongCount}',
+            child: Arrive(
+              EntryPart.details,
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    bankName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                ),
-                _MiniStat(label: '已掌握', value: '${_state.masteredCount}'),
-                if (!_finished) Text('第 ${_answered + 1} 张', style: statsStyle),
-              ],
+                  Text('今日 ${stat.choices} 次', style: statsStyle),
+                  iosHold(
+                    InkWell(
+                      onTap: _openWrongBook,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: _MiniStat(
+                          label: '错题本',
+                          value: '${_state.wrongCount}',
+                        ),
+                      ),
+                    ),
+                    radius: 14,
+                  ),
+                  _MiniStat(label: '已掌握', value: '${_state.masteredCount}'),
+                  if (!_finished)
+                    Text('第 ${_answered + 1} 张', style: statsStyle),
+                ],
+              ),
             ),
           ),
 
@@ -207,7 +238,7 @@ class _StudyScreenState extends State<StudyScreen> {
               value: _base.isEmpty
                   ? 0
                   : (_baseIndex / _base.length).clamp(0.0, 1.0),
-              minHeight: 3,
+              minHeight: 4,
               backgroundColor: theme.colorScheme.primary.withValues(
                 alpha: 0.10,
               ),
@@ -224,25 +255,30 @@ class _StudyScreenState extends State<StudyScreen> {
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final horizontal = constraints.maxWidth < 360 ? 12.0 : 20.0;
-        return SingleChildScrollView(
+        final vertical = compact ? 6.0 : 12.0;
+        final cardHeight = (constraints.maxHeight - vertical * 2)
+            .clamp(0.0, 520.0)
+            .toDouble();
+        return Padding(
           padding: EdgeInsets.symmetric(
             horizontal: horizontal,
-            vertical: compact ? 6 : 12,
+            vertical: vertical,
           ),
-          child: GestureDetector(
-            onTap: _reveal,
-            behavior: HitTestBehavior.opaque,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 620),
-                child: CardSwitch(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: SizedBox(
+                width: double.infinity,
+                height: cardHeight,
+                child: Arrive(
+                  EntryPart.card,
                   child: FlipWordCard(
-                    key: ValueKey('${item.word.id}-$_answered'),
                     word: item.word,
                     revealed: _revealed,
                     isReview: item.fromWrongBook,
                     compact: compact,
                     textScale: scale,
+                    onTap: _reveal,
                   ),
                 ),
               ),
@@ -257,87 +293,64 @@ class _StudyScreenState extends State<StudyScreen> {
     final item = _current!;
     final isFresh = _state.progress[item.word.id] == null;
     final inBook = _state.isInWrongBook(item.word.id);
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final controlHeight = (80 * textScale + 36).clamp(112, 280).toDouble();
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(8, 0, 12, compact ? 2 : 6),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, compact ? 2 : 6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 单独一个按钮：不表态也能把词收进错题本
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () async {
-                if (inBook) {
-                  await _state.removeFromWrongBook(item.word.id);
-                } else {
-                  await _state.addToWrongBook(item.word);
-                }
-                if (mounted) setState(() {});
-              },
-              icon: Icon(
-                inBook ? Icons.bookmark_added : Icons.bookmark_add_outlined,
-                size: 18,
-              ),
-              label: Text(inBook ? '已在错题本（点一下移出）' : '加入错题本'),
-              style: TextButton.styleFrom(
-                foregroundColor: inBook ? kWarn : theme.colorScheme.primary,
-                visualDensity: VisualDensity.compact,
+          Arrive(
+            EntryPart.bookmark,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: IosHoldLight(
+                child: TextButton.icon(
+                  onPressed: () async {
+                    if (inBook) {
+                      await _state.removeFromWrongBook(item.word.id);
+                    } else {
+                      await _state.addToWrongBook(item.word);
+                    }
+                    if (mounted) setState(() {});
+                  },
+                  icon: Icon(
+                    inBook ? Icons.bookmark_added : Icons.bookmark_add_outlined,
+                    size: 18,
+                  ),
+                  label: Text(inBook ? '已在错题本（点一下移出）' : '加入错题本'),
+                  style: TextButton.styleFrom(
+                    backgroundColor: inBook
+                        ? kWarn.withValues(alpha: .12)
+                        : Colors.transparent,
+                    foregroundColor: inBook
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.primary,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
               ),
             ),
           ),
-          if (!_revealed)
-            SizedBox(
-              width: double.infinity,
-              child: GlassAction(
-                onPressed: _reveal,
-                child: const Text('点击卡片 / 显示释义'),
-              ),
-            )
-          else ...[
-            if (isFresh) ...[
-              SizedBox(
-                width: double.infinity,
-                child: GlassAction(
-                  onPressed: () => _answer(Rating.confirm),
-                  color: theme.colorScheme.primary,
-                  child: const Text('确定认识（直接加入已掌握）'),
+          Arrive(
+            EntryPart.controls,
+            child: SizedBox(
+              height: controlHeight,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: RatingRibbon(
+                    revealed: _revealed,
+                    confirm: isFresh,
+                    onReveal: _reveal,
+                    onRate: _answer,
+                  ),
                 ),
               ),
-              const SizedBox(height: 10),
-            ],
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final gap = constraints.maxWidth < 320 ? 6.0 : 10.0;
-                final w = ((constraints.maxWidth - gap * 2) / 3)
-                    .floorToDouble();
-                return Row(
-                  children: [
-                    _RateButton(
-                      label: '不认识',
-                      color: kBad,
-                      width: w,
-                      onTap: () => _answer(Rating.unknown),
-                    ),
-                    SizedBox(width: gap),
-                    _RateButton(
-                      label: '模糊',
-                      color: kWarn,
-                      width: w,
-                      onTap: () => _answer(Rating.fuzzy),
-                    ),
-                    SizedBox(width: gap),
-                    _RateButton(
-                      label: '认识',
-                      color: kGood,
-                      width: w,
-                      onTap: () => _answer(Rating.know),
-                    ),
-                  ],
-                );
-              },
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -380,10 +393,12 @@ class _StudyScreenState extends State<StudyScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => setState(_regenerate),
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(empty ? '重新生成一组' : '再来一组'),
+            iosHold(
+              FilledButton.icon(
+                onPressed: () => setState(_regenerate),
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(empty ? '重新生成一组' : '再来一组'),
+              ),
             ),
           ],
         ),
@@ -392,7 +407,6 @@ class _StudyScreenState extends State<StudyScreen> {
   }
 }
 
-/// 跨平台 Flutter 玻璃搜索按钮，无嵌入式原生视图。
 class _GlassSearchButton extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -401,6 +415,23 @@ class _GlassSearchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (kNativeGlassAvailable) {
+      return Semantics(
+        button: true,
+        label: '查词',
+        child: IosHoldLight(
+          child: native_glass.LiquidGlassIconButton(
+            sfSymbol: 'magnifyingglass',
+            fallbackIcon: Icons.search_rounded,
+            onPressed: onTap,
+            size: 44,
+            iconSize: 20,
+            tint: theme.colorScheme.primary.withValues(alpha: .18),
+            iconColor: theme.colorScheme.primary,
+          ),
+        ),
+      );
+    }
     return Semantics(
       label: '查词',
       child: GlassAction(
@@ -441,39 +472,6 @@ class _MiniStat extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _RateButton extends StatelessWidget {
-  final String label;
-  final Color color;
-  final double width;
-  final VoidCallback onTap;
-
-  const _RateButton({
-    required this.label,
-    required this.color,
-    required this.width,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: GlassAction(
-        color: color,
-        onPressed: onTap,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-        child: Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
       ),
     );
   }

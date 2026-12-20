@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_state.dart';
+import '../widgets/hold_light.dart';
 import '../dict/dict_service.dart';
 import '../theme.dart';
 import 'word_detail_screen.dart';
 
-/// 查词：输入就开始联，点一条看详情。
 class SearchScreen extends StatefulWidget {
   final AppState state;
   final String? initialQuery;
@@ -96,16 +96,18 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: '返回',
+                  iosHold(
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: '返回',
+                    ),
                   ),
                   Expanded(
                     child: Text(
                       '查词',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: AppStyle.subTitle.copyWith(
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -141,23 +143,30 @@ class _SearchScreenState extends State<SearchScreen> {
                         onSubmitted: _run,
                         textInputAction: TextInputAction.search,
                         style: theme.textTheme.bodyLarge,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
+                          hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                           hintText: '输入单词，前面几个字母也行',
                           border: InputBorder.none,
                           isDense: true,
-                          contentPadding: EdgeInsets.symmetric(vertical: 14),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
                     if (_controller.text.isNotEmpty)
-                      IconButton(
-                        onPressed: () {
-                          _controller.clear();
-                          _run('');
-                        },
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        visualDensity: VisualDensity.compact,
-                        tooltip: '清空',
+                      iosHold(
+                        IconButton(
+                          onPressed: () {
+                            _controller.clear();
+                            _run('');
+                          },
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          visualDensity: VisualDensity.compact,
+                          tooltip: '清空',
+                        ),
                       ),
                   ],
                 ),
@@ -189,7 +198,7 @@ class _SearchScreenState extends State<SearchScreen> {
               Icon(
                 Icons.menu_book_rounded,
                 size: 48,
-                color: theme.colorScheme.primary.withValues(alpha: 0.5),
+                color: theme.colorScheme.primary.withValues(alpha: 0.72),
               ),
               const SizedBox(height: 14),
               Text(
@@ -293,9 +302,9 @@ class _HitTile extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppStyle.cardRadius),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -308,6 +317,7 @@ class _HitTile extends StatelessWidget {
                     e.word,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
+                      letterSpacing: -.35,
                     ),
                   ),
                   if (e.phonetic.isNotEmpty)

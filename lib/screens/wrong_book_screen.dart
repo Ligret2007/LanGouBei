@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../widgets/hold_light.dart';
 import '../models/word.dart';
 import '../theme.dart';
 
-/// 错题本：把攒下来的词列出来，随时能翻、能移出。
-/// 复习还是走「反思」那一页，这里只负责看和删。
 class WrongBookScreen extends StatelessWidget {
   final AppState state;
 
@@ -20,19 +19,21 @@ class WrongBookScreen extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
+              padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: '返回',
+                  iosHold(
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: '返回',
+                    ),
                   ),
                   Expanded(
                     child: Text(
                       '错题本',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: AppStyle.subTitle.copyWith(
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -97,7 +98,7 @@ class WrongBookScreen extends StatelessWidget {
             Icon(
               Icons.emoji_events_outlined,
               size: 48,
-              color: theme.colorScheme.primary.withValues(alpha: 0.5),
+              color: theme.colorScheme.primary.withValues(alpha: 0.72),
             ),
             const SizedBox(height: 14),
             Text(
@@ -139,9 +140,9 @@ class _WrongTile extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppStyle.cardRadius),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 6, 14),
           child: Row(
             children: [
               Expanded(
@@ -156,6 +157,7 @@ class _WrongTile extends StatelessWidget {
                           word.word,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
+                            letterSpacing: -.35,
                           ),
                         ),
                         if (word.phonetic.isNotEmpty) ...[
@@ -182,10 +184,12 @@ class _WrongTile extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                onPressed: onRemove,
-                icon: const Icon(Icons.bookmark_remove_outlined, size: 20),
-                tooltip: '移出错题本',
+              iosHold(
+                IconButton(
+                  onPressed: onRemove,
+                  icon: const Icon(Icons.bookmark_remove_outlined, size: 20),
+                  tooltip: '移出错题本',
+                ),
               ),
             ],
           ),
@@ -195,7 +199,6 @@ class _WrongTile extends StatelessWidget {
   }
 }
 
-/// 错题本里点开一个词：整页显示释义（不依赖词典，错题本里的词可能不在当前词库）
 class _WrongWordSheet extends StatelessWidget {
   final AppState state;
   final Word word;
@@ -212,19 +215,21 @@ class _WrongWordSheet extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 0),
+              padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: '返回',
+                  iosHold(
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: '返回',
+                    ),
                   ),
                   Expanded(
                     child: Text(
                       '错题本',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: AppStyle.subTitle.copyWith(
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -249,6 +254,7 @@ class _WrongWordSheet extends StatelessWidget {
                                 word.word,
                                 style: theme.textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
+                                  letterSpacing: -.35,
                                 ),
                               ),
                             ),
@@ -278,13 +284,15 @@ class _WrongWordSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: () {
-                      state.removeFromWrongBook(word.id);
-                      Navigator.of(context).maybePop();
-                    },
-                    icon: const Icon(Icons.check_rounded, size: 18),
-                    label: const Text('这个记住了，移出错题本'),
+                  iosHold(
+                    FilledButton.icon(
+                      onPressed: () {
+                        state.removeFromWrongBook(word.id);
+                        Navigator.of(context).maybePop();
+                      },
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: const Text('这个记住了，移出错题本'),
+                    ),
                   ),
                 ],
               ),

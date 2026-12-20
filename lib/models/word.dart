@@ -1,14 +1,10 @@
-/// 单词与学习状态模型
 library;
 
-/// 词库分级：界面上直接用原文展示，配色见 theme.dart 的 [levelColor]
 const List<String> kLevels = ['easy', 'normal', 'hard', 'extra'];
 
-/// 两套词库的 id（存盘用）：core = 菜鸟，ext = 大神
 const String kBankCore = 'core';
 const String kBankExt = 'ext';
 
-/// 高考年份可选范围（滚动式年份选择器）
 const int kExamYearMin = 2027;
 const int kExamYearMax = 2040;
 
@@ -21,8 +17,6 @@ String bankTitle(String bank) => bank == kBankExt ? '高考：我是大神' : '�
 String bankSubtitle(String bank) =>
     bank == kBankExt ? '3540 词 · 在菜鸟的基础上增加低频词' : '3014 词 · 基础到进阶，覆盖高考高频';
 
-/// 除两套高考库之外、随包提供的词库。跟 assets/banks/index.json 保持一致，
-/// 引导页和「更多 → 词库」二级页按这份清单展示（顺序即显示顺序）。
 const List<({String id, String title, String subtitle})> kOtherBanks = [
   (id: 'cet4', title: '四级词汇', subtitle: '3849 词 · 四级大纲词 · 词库来自 ECDICT'),
   (id: 'cet6', title: '六级词汇', subtitle: '5407 词 · 六级大纲词 · 词库来自 ECDICT'),
@@ -30,7 +24,6 @@ const List<({String id, String title, String subtitle})> kOtherBanks = [
   (id: 'ky', title: '考研词汇', subtitle: '4801 词 · 考研大纲词 · 词库来自 ECDICT'),
 ];
 
-/// 高考年份统一收进合法区间，越界或为空都回落到第一年
 int clampExamYear(int? year) {
   if (year == null) return kExamYearMin;
   if (year < kExamYearMin) return kExamYearMin;
@@ -57,10 +50,8 @@ class Word {
     required this.tier,
   });
 
-  /// 分级标签：直接显示原文 easy / normal / hard / extra
   String get levelLabel => level.isEmpty ? 'normal' : level;
 
-  /// 导出词库时用；空字段直接省略，导出的文件更小也更好读
   Map<String, dynamic> toJson() => {
     'id': id,
     'word': word,
@@ -80,13 +71,101 @@ class Word {
     level: j['level'] as String? ?? 'normal',
     tier: j['tier'] as String? ?? 'core',
   );
+
+  List<WordSense> get senses => parseWordSenses(meaning, fallbackPos: pos);
 }
 
-/// 三档评价；[Rating.confirm] 是首轮才出现的「确定认识」
+class WordSense {
+  final String partOfSpeech;
+  final String meaning;
+
+  const WordSense(this.partOfSpeech, this.meaning);
+}
+
+List<WordSense> parseWordSenses(String raw, {String fallbackPos = ''}) {
+  final normalized = raw
+      .replaceAll(r'\n', '\n')
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n');
+  final posPattern =
+      r'(?:interj|modal|pron|conj|prep|ad|adv|adj|aux|abbr|pref|suf|art|num|int|vt|vi|v|n|a)\.';
+  final senseStart = RegExp('^($posPattern)\\s*(.*)\$', caseSensitive: false);
+  final inlineStart = RegExp(
+    '(?<!^)(?<![A-Za-z])($posPattern)\\s*',
+    caseSensitive: false,
+  );
+  final senses = <WordSense>[];
+  String? currentPos;
+  final currentMeaning = StringBuffer();
+
+  String withPeriod(String value) =>
+      '${value.trim().replaceAll(RegExp(r'\.+$'), '')}.';
+
+  void flush() {
+    if (currentPos == null) return;
+    final text = currentMeaning.toString().trim();
+    if (text.isNotEmpty) senses.add(WordSense(currentPos, text));
+    currentMeaning.clear();
+  }
+
+  final segments = normalized.split(RegExp(r'[;；\n]+'));
+  for (final rawSegment in segments) {
+    var segment = rawSegment.trim();
+    if (segment.isEmpty) continue;
+
+    final inline = inlineStart.firstMatch(segment);
+    final first = senseStart.firstMatch(segment);
+    if (first == null &&
+        inline == null &&
+        currentPos == null &&
+        fallbackPos.trim().isNotEmpty) {
+      currentPos = withPeriod(fallbackPos);
+      currentMeaning.write(segment);
+      continue;
+    }
+
+    final match = senseStart.firstMatch(segment);
+    if (match != null) {
+      flush();
+      currentPos = match.group(1)!;
+      if (!currentPos.endsWith('.')) currentPos = '$currentPos.';
+      segment = match.group(2)?.trim() ?? '';
+      if (segment.isNotEmpty) currentMeaning.write(segment);
+      continue;
+    }
+
+    if (inline != null) {
+      final before = segment.substring(0, inline.start).trim();
+      if (before.isNotEmpty) {
+        if (currentPos == null && fallbackPos.trim().isNotEmpty) {
+          currentPos = withPeriod(fallbackPos);
+          currentMeaning.write(before);
+        } else if (currentPos != null) {
+          if (currentMeaning.isNotEmpty) currentMeaning.write('\n');
+          currentMeaning.write(before);
+        }
+      }
+      flush();
+      final tail = segment.substring(inline.start);
+      final next = senseStart.firstMatch(tail);
+      if (next != null) {
+        currentPos = next.group(1)!;
+        if (!currentPos.endsWith('.')) currentPos = '$currentPos.';
+        final text = next.group(2)?.trim() ?? '';
+        if (text.isNotEmpty) currentMeaning.write(text);
+      }
+    } else if (currentPos != null) {
+      if (currentMeaning.isNotEmpty) currentMeaning.write('\n');
+      currentMeaning.write(segment);
+    }
+  }
+  flush();
+  return senses;
+}
+
 enum Rating { unknown, fuzzy, know, confirm }
 
 extension RatingX on Rating {
-  /// 用于「最近三次」判定的编码：0 不认识 / 1 模糊 / 2 认识
   int get code => switch (this) {
     Rating.unknown => 0,
     Rating.fuzzy => 1,
@@ -95,19 +174,15 @@ extension RatingX on Rating {
   };
 }
 
-/// 每个单词的学习档案
 class WordProgress {
   int knowCount;
   int fuzzyCount;
   int unknownCount;
 
-  /// 最近若干次的有效评价（最多保留 3 个），用于「最近三次全部认识 → 已掌握」
   List<int> recent;
 
-  /// 是否在错题本里
   bool inWrongBook;
 
-  /// 最近一次被选中的时间（毫秒时间戳），用于排复习队列
   int lastSeenMs;
 
   WordProgress({
@@ -123,7 +198,6 @@ class WordProgress {
 
   bool get seen => knowCount + fuzzyCount + unknownCount > 0;
 
-  /// 首次循环（还没被选过）
   bool get isFresh => !seen && recent.isEmpty;
 
   void push(int code) {
@@ -156,7 +230,6 @@ class WordProgress {
   );
 }
 
-/// 一天的选择统计
 class DayStat {
   int choices; // 今天一共做了多少次选择
   int correct; // 其中选「认识 / 确定认识」的次数
@@ -173,10 +246,8 @@ class DayStat {
   );
 }
 
-/// 外观模式：跟随系统 / 浅色 / 深色
 enum ThemeModeSetting { system, light, dark }
 
-/// 固定的主色：原来有「主题色」四选一，现在删掉了，统一用一个深蓝
 const double kBaseHue = 229;
 const double kBaseSaturation = 1.00;
 const double kBaseLightness = 0.55;
@@ -186,7 +257,6 @@ class Settings {
   String bank; // core / ext
   int? examYear; // 参加高考的年份，null 表示不参加
 
-  /// 外观模式
   ThemeModeSetting themeMode;
 
   Settings({

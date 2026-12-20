@@ -18,7 +18,6 @@ Word w(String id, String level) => Word(
   tier: 'core',
 );
 
-/// 造一个按占比分桶的词表，返回 (桶, 每级词数)
 Map<String, List<Word>> bucketsOf(Map<String, int> sizes) => {
   for (final e in sizes.entries)
     e.key: [for (var i = 0; i < e.value; i++) w('${e.key}$i', e.key)],
@@ -82,7 +81,6 @@ void main() {
         'hard': [w('h1', 'hard'), w('h2', 'hard')],
       });
       expect(only.map((x) => x.id).toList(), ['h1', 'h2']);
-      // 没有 extra 桶时，只出剩下三级
       final noExtra = buildBalancedQueue(bucketsOf({'easy': 2, 'normal': 1}));
       expect(noExtra.length, 3);
       expect(noExtra.where((x) => x.level == 'extra'), isEmpty);
@@ -152,12 +150,10 @@ void main() {
       }
       expect(s.levelCounts['extra'], 0, reason: '菜鸟库不含 extra');
 
-      // 老实现是纯字母序（abandon → ability → …），新实现不该再是
       final words = [for (final x in queue) x.word];
       final alphabetical = [...words]..sort();
       expect(words, isNot(alphabetical));
 
-      // 同一个种子必须复现同一条队列
       expect(
         [for (final x in s.pickStudyWords(size: 20, seed: 1234)) x.id],
         [for (final x in queue) x.id],
