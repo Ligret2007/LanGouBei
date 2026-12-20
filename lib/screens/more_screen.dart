@@ -3,7 +3,8 @@ import 'dart:ui' show FramePhase;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, rootBundle;
 
 import '../app_state.dart';
 import '../widgets/hold_light.dart';
@@ -402,6 +403,18 @@ class MoreScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const Divider(height: 1),
+                      _navRow(
+                        theme,
+                        icon: Icons.privacy_tip_outlined,
+                        label: '隐私政策',
+                        detail: '',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const _PrivacyPolicyScreen(),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -744,6 +757,46 @@ class MoreScreen extends StatelessWidget {
       ],
     );
     if (action == 'reset') await state.resetAll();
+  }
+}
+
+class _PrivacyPolicyScreen extends StatelessWidget {
+  const _PrivacyPolicyScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final styles = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('隐私政策')),
+      body: FutureBuilder<String>(
+        future: rootBundle.loadString('PRIVACY.md'),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('暂时无法打开隐私政策'));
+          }
+          final policy = snapshot.data;
+          if (policy == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            children: [
+              for (final paragraph in policy.trim().split('\n\n'))
+                if (!paragraph.startsWith('# '))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: SelectableText(
+                      paragraph.replaceFirst(RegExp(r'^## '), ''),
+                      style: paragraph.startsWith('## ')
+                          ? styles.titleMedium
+                          : styles.bodyMedium,
+                    ),
+                  ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 
