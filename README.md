@@ -6,9 +6,13 @@
 
 [**下载 v3.0.0**](https://github.com/Ligret2007/LanGouBei/releases/tag/v3.0.0) · [Android APK](https://github.com/Ligret2007/LanGouBei/releases/download/v3.0.0/LangoBei-v3.0.0.apk) · [iOS IPA](https://github.com/Ligret2007/LanGouBei/releases/download/v3.0.0/LangoBei-v3.0.0.ipa)
 
-<p align="center">
-  <img src="docs/screenshots/github-cover.jpg" width="360" alt="懒狗背深色学习界面与流星">
-</p>
+| 懒狗背 | 高三生的 Vibe Coding | 免费、0 广告、离线可用 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/promo-01.jpg" width="230" alt="懒狗背 LangoBei"> | <img src="docs/screenshots/promo-02.jpg" width="230" alt="高三生的 Vibe Coding"> | <img src="docs/screenshots/promo-03.jpg" width="230" alt="免费、0 广告、离线可用"> |
+
+| 源码和词库开源 | 手机正面 | iOS 原生液态玻璃 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/promo-04.jpg" width="230" alt="应用源码和词库已在 GitHub 开源"> | <img src="docs/screenshots/promo-05.jpg" width="230" alt="懒狗背手机正面"> | <img src="docs/screenshots/promo-06.jpg" width="230" alt="iOS 26 原生液态玻璃底栏"> |
 
 ## 翻卡、选熟悉度、继续背
 
