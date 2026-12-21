@@ -6,6 +6,10 @@
 
 [**下载 v3.0.0**](https://github.com/Ligret2007/LanGouBei/releases/tag/v3.0.0) · [Android APK](https://github.com/Ligret2007/LanGouBei/releases/download/v3.0.0/LangoBei-v3.0.0.apk) · [iOS IPA](https://github.com/Ligret2007/LanGouBei/releases/download/v3.0.0/LangoBei-v3.0.0.ipa)
 
+<p align="center">
+  <img src="docs/screenshots/github-cover.jpg" width="360" alt="懒狗背深色学习界面与流星">
+</p>
+
 ## 翻卡、选熟悉度、继续背
 
 在「知新」先看单词，想一想它的意思。轻点卡片或下方的「显示释义」按钮，按词性查看释义，再选熟悉度进入下一张。每组最多抽取 20 个待学词，已掌握的词和错题本里的词会跳过普通出词。
